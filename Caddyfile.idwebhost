@@ -1,0 +1,67 @@
+# Caddyfile.idwebhost - Reverse Proxy Produksi Subdomain IDwebhost (nusscorp.my.id)
+# Mendukung HTTPS otomatis (Let's Encrypt), HTTP/2, HTTP/3, dan SSE Real-Time tanpa buffering.
+# Set APP_DOMAIN di .env.production (contoh: medis.nusscorp.my.id atau klinik.nusscorp.my.id).
+
+{
+    admin off
+    email {$TLS_EMAIL:admin@nusscorp.my.id}
+}
+
+{$APP_DOMAIN:medis.nusscorp.my.id} {
+    # Endpoint AI API & SSE streaming (/api/v1/*)
+    handle /api/v1/* {
+        reverse_proxy backend:8000 {
+            flush_interval -1
+            header_up Host {upstream_hostport}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Accel-Buffering no
+        }
+    }
+
+    handle /health {
+        reverse_proxy backend:8000 {
+            header_up Host {upstream_hostport}
+        }
+    }
+
+    # Antarmuka Next.js Web Klinik
+    handle {
+        reverse_proxy frontend:3000 {
+            header_up Host {upstream_hostport}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    encode zstd gzip
+
+    @static {
+        path /_next/static/* /icons/* /favicon.ico
+    }
+    header @static {
+        Cache-Control "public, max-age=31536000, immutable"
+    }
+
+    @pwaAssets {
+        path /manifest.json /sw.js
+    }
+    header @pwaAssets {
+        Cache-Control "public, max-age=86400, stale-while-revalidate=3600"
+    }
+
+    header {
+        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    }
+
+    log {
+        output stdout
+        format console
+    }
+}
