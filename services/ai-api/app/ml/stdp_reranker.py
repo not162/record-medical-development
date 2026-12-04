@@ -180,6 +180,7 @@ class STDPReranker:
         w_min: float = 0.02,
         w_max: float = 2.50,
     ):
+        self._custom_path = state_path is not None
         self.state_path = Path(state_path) if state_path else default_stdp_state_path()
         self.a_plus = a_plus
         self.a_minus = a_minus
@@ -198,10 +199,15 @@ class STDPReranker:
         self.load_state()
 
     def load_state(self) -> bool:
-        if not self.state_path.exists():
+        path_to_read = self.state_path
+        if not path_to_read.exists() and not self._custom_path:
+            seed_path = Path(__file__).resolve().parents[2] / "models" / "stdp_reranker" / "stdp_reranker_state.json"
+            if seed_path.exists():
+                path_to_read = seed_path
+        if not path_to_read.exists():
             return False
         try:
-            data = json.loads(self.state_path.read_text(encoding="utf-8"))
+            data = json.loads(path_to_read.read_text(encoding="utf-8"))
             w = np.asarray(data.get("weights", []), dtype=np.float32)
             if w.shape == self.weights.shape:
                 self.weights = np.clip(w, self.w_min, self.w_max)
