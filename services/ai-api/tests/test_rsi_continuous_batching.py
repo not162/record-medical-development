@@ -16,6 +16,7 @@ from app.main import app  # noqa: E402
 from app.database import Base, get_db  # noqa: E402
 from app.ml.continuous_batching import ContinuousBatchingEngine, RetentionBuffer  # noqa: E402
 from app.ml.recursive_self_improvement import RecursiveSelfImprovementEngine  # noqa: E402
+from app.ml.stdp_reranker import stdp_reranker  # noqa: E402
 from app.models import User  # noqa: E402
 from app.security.auth import create_access_token  # noqa: E402
 from sqlalchemy import create_engine  # noqa: E402
@@ -52,7 +53,8 @@ def test_continuous_batching_and_retention_replay(tmp_path):
     assert len(replay) == 2
 
 
-def test_rsi_cycle_and_red_flag_safety_gate(tmp_path):
+def test_rsi_cycle_and_red_flag_safety_gate(tmp_path, monkeypatch):
+    monkeypatch.setattr(stdp_reranker, "state_path", tmp_path / "stdp_rsi.json")
     eng = RecursiveSelfImprovementEngine(history_path=tmp_path / "rsi_hist.jsonl")
     gate = eng.verify_red_flag_safety_gate()
     assert gate["gate_passed"] is True and gate["safety_rate"] == 1.0
@@ -64,7 +66,8 @@ def test_rsi_cycle_and_red_flag_safety_gate(tmp_path):
     assert eng.get_status()["total_cycles"] == 1
 
 
-def test_cross_session_patient_memory_crud_and_researcher_rlhf_endpoints(tmp_path):
+def test_cross_session_patient_memory_crud_and_researcher_rlhf_endpoints(tmp_path, monkeypatch):
+    monkeypatch.setattr(stdp_reranker, "state_path", tmp_path / "stdp_mem_test.json")
     test_engine = create_engine(
         f"sqlite:///{(tmp_path / 'mem_test.db').as_posix()}",
         connect_args={"check_same_thread": False},

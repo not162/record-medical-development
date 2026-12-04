@@ -159,7 +159,7 @@ class RecursiveSelfImprovementEngine:
             ckpt_path = target_dir / "looped_gpt3_sft.pt"
             tok_path = target_dir / "tokenizer.json"
 
-            if HAS_TORCH and ckpt_path.exists() and tok_path.exists():
+            if tune_looped_steps > 0 and HAS_TORCH and ckpt_path.exists() and tok_path.exists():
                 import torch
                 import torch.nn.functional as F
                 from app.ml.looped_transformer import ClinicalMiniTokenizer
