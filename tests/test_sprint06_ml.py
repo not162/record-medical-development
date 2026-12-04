@@ -28,8 +28,8 @@ client = TestClient(app)
 @pytest.fixture(scope="module")
 def admin_token():
     res = client.post("/api/v1/auth/login", json={
-        "username_or_email": "admin_rsukt",
-        "password": "AdminKlinis2026!#Safe"
+        "username_or_email": "periset",
+        "password": "password"
     })
     assert res.status_code == 200, "Admin login harus berhasil untuk menguji Sprint 06"
     return res.json()["access_token"]

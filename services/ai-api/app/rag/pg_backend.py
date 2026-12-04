@@ -13,6 +13,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 from sqlalchemy.orm import Session
 
 from app.models_rag import RagChunk
+from app.rag.query_analysis import RAG_STOPWORDS
 
 BM25_K1 = 1.5
 BM25_B = 0.75
@@ -116,7 +117,7 @@ def count(db: Session) -> int:
 def bm25_search(db: Session, query: str, top_k: int = 10) -> List[Tuple[str, float]]:
     """BM25 atas judul+departemen+isi. Return [(chunk_id, skor)] skor menurun."""
     ensure_table(db)
-    q_tokens = list(dict.fromkeys(tokenize(query)))
+    q_tokens = [t for t in dict.fromkeys(tokenize(query)) if t not in RAG_STOPWORDS]
     if not q_tokens:
         return []
     rows = db.query(

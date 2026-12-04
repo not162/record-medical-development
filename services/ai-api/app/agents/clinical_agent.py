@@ -1,6 +1,7 @@
 import json
 import logging
 import random
+import re
 from typing import List, Dict, Any, Optional, cast
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
@@ -18,7 +19,13 @@ from app.rag.query_analysis import analyze_clinical_query
 
 from app.rag.knowledge_graph import knowledge_graph
 from app.rag.language_scanning import language_scanner
+from app.ml.continuous_batching import continuous_batcher
 from app.ml.execution_modes import execution_mode_router
+from app.ml.clinical_triage_policy import (
+    evaluate_threshold_policy,
+    decorate_response_with_triage_policy,
+)
+from app.ml import patient_memory
 
 logger = logging.getLogger("clinical_agent")
 
@@ -146,7 +153,7 @@ class ClinicalAgent:
             ChatSession.is_deleted == False
         ).first()
         if session:
-            if session.user_id != current_user.id:
+            if current_user is None or session.user_id != current_user.id:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Akses Ditolak: Isolasi data klinis antar-pasien dilanggar."
@@ -167,26 +174,48 @@ class ClinicalAgent:
             }
 
         # 1. Safety & Emergency Triage Check
+        patient_profile = getattr(current_user, "patient_profile", None) if current_user is not None else None
         is_emergency, category, emergency_msg = evaluate_clinical_safety(user_query)
         if is_emergency:
+            enriched_emergency = decorate_response_with_triage_policy(
+                emergency_msg,
+                {"decision": "BERBAHAYA"},
+                user_query,
+                profile=patient_profile,
+            )
             return {
-                "content": emergency_msg,
+                "content": enriched_emergency,
                 "evidence_context": [],
                 "citations": [],
                 "triage_department": category,
+                "triage_decision": "BERBAHAYA",
                 "scanning_deteksi_bahasa": lang_scan,
                 "safety_alert": True,
                 "model_used": "safety-triage-guardrail"
             }
 
-        # 1b. Clinical Contraindications Check
-        is_contra, contra_cat, contra_msg = evaluate_contraindications(user_query)
+        # 1b. Clinical Contraindications Check (juga cek riwayat lintas sesi pasien bila menanyakan obat)
+        cross_session_mem_text = (
+            patient_memory.format_prompt_memory(db, current_user.id, max_items=6)
+            if current_user is not None else ""
+        )
+        contra_probe = user_query
+        if cross_session_mem_text and re.search(r"\b(obat|propranolol|aspirin|ibuprofen|beta.?blocker|paraset?amol|antasida)\b", user_query, re.I):
+            contra_probe = f"{user_query}\n{cross_session_mem_text}"
+        is_contra, contra_cat, contra_msg = evaluate_contraindications(contra_probe)
         if is_contra:
+            enriched_contra = decorate_response_with_triage_policy(
+                contra_msg,
+                {"decision": "BERBAHAYA"},
+                user_query,
+                profile=patient_profile,
+            )
             return {
-                "content": contra_msg,
+                "content": enriched_contra,
                 "evidence_context": [],
                 "citations": [],
                 "triage_department": contra_cat,
+                "triage_decision": "BERBAHAYA",
                 "scanning_deteksi_bahasa": lang_scan,
                 "safety_alert": True,
                 "model_used": "safety-contraindication-guardrail"
@@ -230,6 +259,42 @@ class ClinicalAgent:
             department_filter=primary_dept if primary_dept != "Umum" else None
         )
         evidence_context = rag_result["evidence_context"]
+
+        # Deterministic non-clinical / insufficient-evidence guardrail
+        _health_or_greeting_re = re.compile(
+            r"\b(halo|hai|selamat|terima kasih|sehat|kesehatan|sakit|nyeri|demam|batuk|"
+            r"pilek|pusing|mual|muntah|diare|sesak|napas|obat|dokter|penyakit|klinik|"
+            r"klinis|medis|pasien|puskesmas|bpjs|igd|rsukt|tidur|stres|cemas|makan|"
+            r"olahraga|minum|vitamin|imun|vaksin|infeksi|alergi|hamil|anak|lansia|"
+            r"darah|tensi|gula|asam|kolesterol|berat|tinggi|jantung|paru|lambung|"
+            r"kulit|mata|telinga|gigi|tulang|otot|sendi|kanker|tumor|ginjal|hati|"
+            r"saraf|gejala|keluhan|periksa|diagnos\w*|resep|terapi|protokol|riwayat|"
+            r"kardio\w*|diabetes|hipertensi|asma|stemi|gerd|stroke)\b",
+            re.IGNORECASE,
+        )
+        if (
+            not evidence_context
+            and primary_dept == "Umum"
+            and not analysis.get("detected_keywords")
+            and not _health_or_greeting_re.search(user_query or "")
+        ):
+            return {
+                "content": (
+                    f"Pertanyaan Anda mengenai '{user_query}' berada **di luar cakupan klinis** "
+                    "RSUKT, dan saat ini **bukti klinis belum mencukupi** / tidak ditemukan dalam "
+                    "basis pengetahuan medis terverifikasi kami.\n\n"
+                    "Asisten ini hanya melayani edukasi kesehatan, pemeriksaan keluhan medis, "
+                    "dan rujukan protokol klinis RSUKT. Jika ada keluhan kesehatan, silakan "
+                    "sampaikan gejala Anda.\n\n"
+                    f"---\n*{CLINICAL_DISCLAIMER}*"
+                ),
+                "evidence_context": [],
+                "citations": [],
+                "triage_department": "Di Luar Cakupan Klinis",
+                "scanning_deteksi_bahasa": lang_scan,
+                "safety_alert": False,
+                "model_used": "clinical-scope-guardrail",
+            }
 
         # 3b. Graph & Kernel Optimization + Document Navigation Decision Model (System-Level Runtime)
         exec_result = execution_mode_router.process(
@@ -336,6 +401,12 @@ class ClinicalAgent:
                     "sajikan dalam tabel markdown singkat (maksimal 4 kolom, baris pertama judul kolom). "
                     "Jangan memakai garis atau simbol hias di luar tabel.\n"
                 )
+                if cross_session_mem_text:
+                    system_prompt += (
+                        "\nMEMORI LINTAS SESI PASIEN (riwayat/catatan yang sudah dibuat atau dibahas pada sesi sebelumnya; "
+                        "gunakan untuk menjaga kesinambungan meski pasien membuka sesi baru):\n"
+                        f"{cross_session_mem_text}\n"
+                    )
                 if session_summary:
                     system_prompt += (
                         f"\nRINGKASAN ANAMNESIS PERCAKAPAN TERDAHULU (Rolling Summary >12 Pesan):\n"
@@ -466,6 +537,33 @@ class ClinicalAgent:
                     f"---\n*{CLINICAL_DISCLAIMER}*"
                 )
 
+        # Apply calibrated 3-tier threshold policy (AMAN / RAGU_WARNING / BERBAHAYA)
+        policy_eval = evaluate_threshold_policy(
+            user_query,
+            mode=reasoning_mode,
+            profile=patient_profile,
+        )
+        content = decorate_response_with_triage_policy(
+            content,
+            policy_eval,
+            user_query,
+            profile=patient_profile,
+        )
+
+        # Record anonymized episodic interaction for continuous batching retention replay
+        try:
+            continuous_batcher.record_retention(
+                query=user_query,
+                mode=reasoning_mode,
+                triage_decision=policy_eval["decision"],
+                department=primary_dept,
+                response_excerpt=content[:320],
+                evidence_doc_ids=[str(c.get("doc_id") or "") for c in citations if c.get("doc_id")],
+                verified=bool(evidence_context),
+            )
+        except Exception:
+            pass
+
         # Enforce clinical disclaimer on all generated responses
         if "DISCLAIMER KLINIS" not in content.upper():
             content += f"\n\n---\n*{CLINICAL_DISCLAIMER}*"
@@ -475,8 +573,9 @@ class ClinicalAgent:
             "evidence_context": evidence_context,
             "citations": citations,
             "triage_department": primary_dept,
+            "triage_decision": policy_eval["decision"],
             "scanning_deteksi_bahasa": lang_scan,
-            "safety_alert": False,
+            "safety_alert": bool(policy_eval["decision"] == "BERBAHAYA"),
             "model_used": model_used,
             "reasoning_mode": reasoning_mode,
             "algorithmic_framework": {

@@ -10,11 +10,14 @@ Key Capabilities:
   re-ranking candidate documents to maximize NDCG and eliminate false-positive semantic matches.
 """
 
+import hashlib
 import math
 import numpy as np
 from enum import Enum
 from typing import List, Dict, Any, Optional, Tuple
 from pydantic import BaseModel, Field
+
+from app.ml.stdp_reranker import stdp_reranker
 
 
 class NavigationAction(str, Enum):
@@ -137,11 +140,11 @@ class CrossEncoderReranker:
         self.w_proj_d = rng.standard_normal((32, d_hidden)).astype(np.float32) * 0.05
 
     def _extract_token_features(self, text: str, dim: int = 32) -> np.ndarray:
-        """Lightweight deterministic semantic feature projection from character n-grams."""
+        """Lightweight deterministic semantic feature projection using SHA-256 token hashing."""
         words = text.lower().split()
         feat = np.zeros(dim, dtype=np.float32)
         for w in words:
-            h = abs(hash(w)) % dim
+            h = int.from_bytes(hashlib.sha256(w.encode("utf-8")).digest()[:4], "little") % dim
             feat[h] += 1.0
         norm = np.linalg.norm(feat) or 1.0
         return feat / norm
@@ -175,9 +178,11 @@ class CrossEncoderReranker:
         negation_penalty = 0.2 if (q_neg != d_neg) else 0.0
 
         combined = raw_score * 0.4 + overlap_ratio * 0.6 - negation_penalty
-        # Sigmoid calibration
-        calibrated = 1.0 / (1.0 + math.exp(-combined * 3.0))
-        return float(np.clip(calibrated, 0.01, 0.99))
+        # Neural interaction calibration + STDP synaptic re-ranking score
+        neural_cal = 1.0 / (1.0 + math.exp(-combined * 3.0))
+        stdp_cal = stdp_reranker.score_pair(query, document_text, first_stage_prior=neural_cal)
+        blended = 0.25 * neural_cal + 0.75 * stdp_cal
+        return float(np.clip(blended, 0.01, 0.99))
 
     def rerank(
         self,

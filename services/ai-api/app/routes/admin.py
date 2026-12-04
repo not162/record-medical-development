@@ -18,6 +18,7 @@ from app.rag.language_scanning import language_scanner
 from app.cache import cache_manager
 
 router = APIRouter(prefix="/admin", tags=["Administrator Workspace"])
+PREFERENCES_EXPORT_DIR = Path("datasets/synthetic/preferences")
 
 @router.get("/dashboard")
 def get_admin_dashboard_summary(
@@ -1278,7 +1279,7 @@ def export_dpo_preference_dataset(
     if not feedbacks:
         raise HTTPException(status_code=400, detail="Belum ada data feedback untuk diekspor.")
 
-    pref_dir = Path("datasets/synthetic/preferences")
+    pref_dir = PREFERENCES_EXPORT_DIR
     pref_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M%S")
     export_filename = f"dpo_clinical_preferences_{timestamp}.jsonl"
@@ -1442,7 +1443,7 @@ def download_preference_export(
     clean_name = os.path.basename(filename)
     if clean_name != filename or ".." in filename:
         raise HTTPException(status_code=400, detail="Nama file tidak valid.")
-    file_path = Path("datasets/synthetic/preferences") / clean_name
+    file_path = PREFERENCES_EXPORT_DIR / clean_name
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="File preferensi tidak ditemukan.")
 

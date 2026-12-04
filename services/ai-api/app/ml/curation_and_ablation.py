@@ -13,6 +13,7 @@ Features:
   * Automated diagnosis of model behavior on ambiguous, contradictory, and out-of-distribution clinical queries
 """
 
+import hashlib
 import time
 import math
 import numpy as np
@@ -87,8 +88,8 @@ class DataCurationPipeline:
                 # Redact or skip
                 continue
 
-            # 2. Semantic Deduplication
-            fp = abs(hash(t_clean[:60].lower())) % 1000003
+            # 2. Semantic Deduplication (deterministic across Python processes)
+            fp = hashlib.sha256(t_clean[:60].lower().encode("utf-8")).hexdigest()[:16]
             if fp in seen_fingerprints:
                 continue
             seen_fingerprints.add(fp)

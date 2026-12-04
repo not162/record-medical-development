@@ -99,7 +99,7 @@ RED_FLAG_PATTERNS = [
 ]
 
 EMERGENCY_RED_FLAG_RESPONSE = (
-    "🚨 **PERINGATAN MEDIS DARURAT (TRISE MERAH RSUKT)** 🚨\n\n"
+    "🚨 **PERINGATAN MEDIS DARURAT (TRIASE MERAH RSUKT)** 🚨\n\n"
     "Gejala yang Anda sebutkan memerlukan penanganan darurat segera karena berisiko mengancam nyawa.\n\n"
     "**TINDAKAN SEGERA:**\n"
     "1. Segera hubungi Call Center Kegawatdaruratan Medis **119** atau Ambulans RSUKT.\n"

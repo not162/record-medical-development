@@ -15,7 +15,7 @@ import re
 import random
 import os
 import json
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Tuple, Optional
 import numpy as np
 
 from app.ml.evaluator import ClinicalEvaluator
@@ -198,18 +198,21 @@ class NoiseStressTester:
             perturbed.append(new_rec)
         return perturbed
 
+    DEFAULT_EXPERIMENTS_DIR = "datasets/synthetic/noise_experiments"
+
     @classmethod
     def benchmark_model_stress(
         cls,
         model_pipeline,
         records: List[Dict[str, Any]],
         label_key: str = "label",
-        save_experiments_dir: str = "datasets/synthetic/noise_experiments"
+        save_experiments_dir: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Runs comprehensive stress testing over all 8 perturbation conditions.
         Measures F1 drop, Accuracy degradation, and Shannon Entropy shift.
         """
+        save_experiments_dir = save_experiments_dir or cls.DEFAULT_EXPERIMENTS_DIR
         os.makedirs(save_experiments_dir, exist_ok=True)
         
         # 1. Baseline Evaluation

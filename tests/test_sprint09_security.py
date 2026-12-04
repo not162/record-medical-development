@@ -16,8 +16,8 @@ client = TestClient(app)
 @pytest.fixture
 def admin_token():
     res = client.post("/api/v1/auth/login", json={
-        "username_or_email": "admin_rsukt",
-        "password": "AdminKlinis2026!#Safe"
+        "username_or_email": "periset",
+        "password": "password"
     })
     return res.json()["access_token"]
 
@@ -144,7 +144,7 @@ def test_emergency_red_flag_triage(normal_user_token):
     assert res.status_code == 200
     data = res.json()["assistant_message"]
     assert data["safety_alert"] is True
-    assert "RED FLAG ALERT" in data["content"].upper()
+    assert any(tag in data["content"].upper() for tag in ("RED FLAG ALERT", "TRIASE MERAH RSUKT"))
     assert "IGD" in data["content"].upper()
     assert "118" in data["content"] or "119" in data["content"]
 

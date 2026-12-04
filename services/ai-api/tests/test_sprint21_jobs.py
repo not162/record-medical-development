@@ -47,8 +47,11 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(tw.text_pipeline, "train_model", lambda **kw: _fake_result(**kw))
     monkeypatch.setattr(settings, "CRON_SECRET", "cron-test-secret")
     db = Session()
-    yield Session, db
-    db.close()
+    try:
+        yield Session, db
+    finally:
+        db.close()
+        engine.dispose()
 
 
 def _enqueue(db, version="v1"):

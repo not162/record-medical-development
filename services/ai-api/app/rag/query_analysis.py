@@ -13,6 +13,14 @@ CLINICAL_KEYWORDS = {
 
 NEGATION_TERMS = {"tidak", "tanpa", "bukan", "jangan", "dilarang", "kontraindikasi", "hindari"}
 
+RAG_STOPWORDS = {
+    "yang", "di", "dan", "dari", "ke", "ini", "itu", "untuk", "pada", "adalah",
+    "dengan", "atau", "oleh", "dalam", "sebagai", "dapat", "tersebut", "juga",
+    "karena", "akan", "bagaimana", "cara", "apa", "apakah", "mengapa", "kapan",
+    "dimana", "siapa", "berapa", "saya", "anda", "kami", "kita", "tolong",
+    "mohon", "bisa", "ada", "jika", "bila", "kalau", "serta", "tentang", "mengenai",
+}
+
 def analyze_clinical_query(query: str) -> Dict[str, Any]:
     """
     Stage A Query Analysis:

@@ -17,6 +17,10 @@ DEFAULT_CORS_ORIGINS = [
     "https://clinic-with-agent-healthy.vercel.app",
     "https://klinik-terpadu.vercel.app",
     "https://web-omega-nine-24.vercel.app",
+    "https://nusscorp.my.id",
+    "https://www.nusscorp.my.id",
+    "https://medis.nusscorp.my.id",
+    "https://klinik.nusscorp.my.id",
 ]
 
 
@@ -63,7 +67,10 @@ def resolve_database_path() -> Path:
 def resolve_root_dir() -> Path:
     current = Path(__file__).resolve()
     for p in current.parents:
-        if (p / "services" / "ai-api").exists() or (p / "datasets").exists():
+        if (p / "services" / "ai-api").exists():
+            return p
+    for p in current.parents:
+        if (p / "datasets").exists():
             return p
     if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
         return Path("/var/task")

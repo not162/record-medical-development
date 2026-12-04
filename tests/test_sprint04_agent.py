@@ -44,8 +44,8 @@ def test_users():
 @pytest.fixture
 def admin_token():
     res = client.post("/api/v1/auth/login", json={
-        "username_or_email": "admin_rsukt",
-        "password": "AdminKlinis2026!#Safe"
+        "username_or_email": "periset",
+        "password": "password"
     })
     return res.json()["access_token"]
 
@@ -74,8 +74,8 @@ def test_emergency_safety_triage_escalation(test_users):
     asst = data["assistant_message"]
 
     assert asst["safety_alert"] is True
-    assert "RED FLAG ALERT" in asst["content"]
-    assert "118 / 119" in asst["content"]
+    assert "TRIASE MERAH RSUKT" in asst["content"]
+    assert "119" in asst["content"]
     assert "Instalasi Gawat Darurat" in asst["content"]
     assert "Kardiologi - Infark Miokard Akut" in asst["triage_department"]
 
@@ -188,7 +188,7 @@ def test_strict_user_session_isolation(test_users):
     # User B tries to view User A's session
     b_view_res = client.get(f"/api/v1/chat/sessions/{session_id_a}", headers=headers_b)
     assert b_view_res.status_code == 403
-    assert "Akses ditolak" in b_view_res.json()["detail"]
+    assert "akses ditolak" in b_view_res.json()["detail"].lower()
 
     # User B tries to send message into User A's session
     b_post_res = client.post("/api/v1/chat/messages", json={
@@ -215,6 +215,7 @@ def test_like_dislike_feedback_relative_scoring(test_users):
     }, headers=headers)
     assistant_msg_id = msg_res.json()["assistant_message"]["id"]
 
+    from app.models import FeedbackRecord
     # 1. Submit LIKE
     like_res = client.post("/api/v1/chat/feedback", json={
         "session_id": session_id,
@@ -225,8 +226,17 @@ def test_like_dislike_feedback_relative_scoring(test_users):
     assert like_res.status_code == 200
     like_data = like_res.json()
     assert like_data["feedback_type"] == "LIKE"
-    assert like_data["reward_rate"] == 0.0175
-    assert abs(like_data["adjusted_score"] - 0.50875) < 1e-4
+    assert like_data["rlhf_signal"] == "POSITIVE_REWARD"
+    assert "reward_rate" not in like_data
+
+    db = SessionLocal()
+    try:
+        fb = db.query(FeedbackRecord).filter(FeedbackRecord.id == like_data["feedback_id"]).first()
+        assert fb is not None
+        assert fb.reward_rate == 0.0175
+        assert abs(fb.adjusted_score - 0.50875) < 1e-4
+    finally:
+        db.close()
 
     # 2. Revise to DISLIKE (in-place update, same feedback ID)
     dislike_res = client.post("/api/v1/chat/feedback", json={
@@ -239,8 +249,16 @@ def test_like_dislike_feedback_relative_scoring(test_users):
     dislike_data = dislike_res.json()
     assert dislike_data["feedback_id"] == like_data["feedback_id"]
     assert dislike_data["feedback_type"] == "DISLIKE"
-    assert dislike_data["reward_rate"] == -0.0074
-    assert abs(dislike_data["adjusted_score"] - 0.4963) < 1e-4
+    assert dislike_data["rlhf_signal"] == "NEGATIVE_PENALTY"
+
+    db = SessionLocal()
+    try:
+        fb = db.query(FeedbackRecord).filter(FeedbackRecord.id == dislike_data["feedback_id"]).first()
+        assert fb is not None
+        assert fb.reward_rate == -0.0074
+        assert abs(fb.adjusted_score - 0.4963) < 1e-4
+    finally:
+        db.close()
 
 def test_citation_endpoint_lookup(admin_token, test_users):
     """Verifies that citations can be queried directly via /chat/citations/{citation_id}."""

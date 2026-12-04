@@ -13,10 +13,10 @@ client = TestClient(app)
 
 @pytest.fixture
 def admin_token():
-    """Login as admin and return JWT bearer token."""
+    """Login as researcher admin and return JWT bearer token."""
     login_res = client.post("/api/v1/auth/login", json={
-        "username_or_email": "admin_rsukt",
-        "password": "AdminKlinis2026!#Safe"
+        "username_or_email": "periset",
+        "password": "password"
     })
     assert login_res.status_code == 200
     return login_res.json()["access_token"]
@@ -97,7 +97,7 @@ def test_user_cannot_access_dataset_sync(user_token):
     headers = {"Authorization": f"Bearer {user_token}"}
     sync_res = client.post("/api/v1/admin/datasets/sync", headers=headers)
     assert sync_res.status_code == 403
-    assert "hak akses ADMINISTRATOR" in sync_res.json()["detail"]
+    assert "Admin Periset" in sync_res.json()["detail"]
 
 def test_admin_dataset_approval(admin_token):
     """Verify Admin can explicitly approve pending dataset records."""

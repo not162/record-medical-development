@@ -15,8 +15,8 @@ client = TestClient(app)
 @pytest.fixture
 def admin_token():
     res = client.post("/api/v1/auth/login", json={
-        "username_or_email": "admin_rsukt",
-        "password": "AdminKlinis2026!#Safe"
+        "username_or_email": "periset",
+        "password": "password"
     })
     return res.json()["access_token"]
 
@@ -99,9 +99,17 @@ def test_relative_reward_formula_and_persistence(test_users):
     assert res_like.status_code == 200
     data_like = res_like.json()
     assert data_like["feedback_type"] == "LIKE"
-    assert data_like["reward_rate"] == 0.0175
-    # adjusted = 0.50 * (1 + 0.0175) = 0.50875
-    assert abs(data_like["adjusted_score"] - 0.50875) < 1e-4
+    assert data_like["rlhf_signal"] == "POSITIVE_REWARD"
+    assert "reward_rate" not in data_like
+
+    db = SessionLocal()
+    try:
+        fb = db.query(FeedbackRecord).filter(FeedbackRecord.id == data_like["feedback_id"]).first()
+        assert fb is not None
+        assert fb.reward_rate == 0.0175
+        assert abs(fb.adjusted_score - 0.50875) < 1e-4
+    finally:
+        db.close()
 
     # 3. Test vote revision without duplication
     res_revise = client.post("/api/v1/chat/feedback", json={
@@ -115,9 +123,16 @@ def test_relative_reward_formula_and_persistence(test_users):
     assert res_revise.status_code == 200
     data_revise = res_revise.json()
     assert data_revise["feedback_type"] == "DISLIKE"
-    assert data_revise["reward_rate"] == -0.0074
-    # adjusted = 0.50 * (1 - 0.0074) = 0.4963
-    assert abs(data_revise["adjusted_score"] - 0.4963) < 1e-4
+    assert data_revise["rlhf_signal"] == "NEGATIVE_PENALTY"
+
+    db = SessionLocal()
+    try:
+        fb = db.query(FeedbackRecord).filter(FeedbackRecord.id == data_revise["feedback_id"]).first()
+        assert fb is not None
+        assert fb.reward_rate == -0.0074
+        assert abs(fb.adjusted_score - 0.4963) < 1e-4
+    finally:
+        db.close()
 
     # Verify database has exactly 1 feedback record for this user and message
     db = SessionLocal()

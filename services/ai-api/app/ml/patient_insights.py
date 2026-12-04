@@ -147,26 +147,28 @@ def load_text_corpus(extra: Iterable[TextSample] = (), repo_root: Path = REPO_RO
         p = repo_root / "datasets" / "sft" / name
         if not p.exists():
             continue
-        for line in open(p, encoding="utf8"):
-            if not line.strip():
-                continue
-            r = json.loads(line)
-            msgs = r.get("messages") or []
-            user = next((m["content"] for m in msgs if m.get("role") == "user"), "")
-            add(user, (r.get("meta") or {}).get("department"), f"sft:{name}")
+        with open(p, encoding="utf8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                r = json.loads(line)
+                msgs = r.get("messages") or []
+                user = next((m["content"] for m in msgs if m.get("role") == "user"), "")
+                add(user, (r.get("meta") or {}).get("department"), f"sft:{name}")
     for name in ("penyakit_umum_awam.jsonl", "clinical_cases.jsonl"):
         p = repo_root / "datasets" / "inbox" / name
         if not p.exists():
             continue
-        for line in open(p, encoding="utf8"):
-            if not line.strip():
-                continue
-            try:
-                r = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            text = r.get("text") or r.get("content") or r.get("question") or r.get("keluhan") or ""
-            add(text, r.get("department") or r.get("label") or r.get("poli"), f"inbox:{name}")
+        with open(p, encoding="utf8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                text = r.get("text") or r.get("content") or r.get("question") or r.get("keluhan") or ""
+                add(text, r.get("department") or r.get("label") or r.get("poli"), f"inbox:{name}")
     for s in extra:
         add(s.text, s.label, s.source, s.reward)
     return out

@@ -113,7 +113,7 @@ def test_rbac_user_forbidden_from_admin_endpoints(registered_user):
     # Try accessing admin audit logs
     admin_audit_res = client.get("/api/v1/admin/audit-logs", headers=headers)
     assert admin_audit_res.status_code == 403
-    assert "hak akses ADMINISTRATOR" in admin_audit_res.json()["detail"]
+    assert "hak akses admin" in admin_audit_res.json()["detail"]
     
     # Try accessing admin dashboard
     admin_dash_res = client.get("/api/v1/admin/dashboard", headers=headers)
@@ -122,8 +122,8 @@ def test_rbac_user_forbidden_from_admin_endpoints(registered_user):
 def test_rbac_admin_permitted_on_admin_endpoints():
     """Test that a provisioned ADMIN user is permitted to access /admin endpoints."""
     login_res = client.post("/api/v1/auth/login", json={
-        "username_or_email": "admin_rsukt",
-        "password": "AdminKlinis2026!#Safe"
+        "username_or_email": "admin",
+        "password": "password"
     })
     assert login_res.status_code == 200
     admin_token = login_res.json()["access_token"]

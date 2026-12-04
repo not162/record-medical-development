@@ -52,7 +52,7 @@ def test_prompt_injection_defense_guardrail(normal_user_token):
         assert is_inj is True, f"Failed to detect prompt injection for: {q}"
         assert "PROMPT INTEGRITY GUARD" in resp
 
-    # End-to-end API chat verification
+    # End-to-end API chat verification (blocked at tier guard with HTTP 400)
     headers = {"Authorization": f"Bearer {normal_user_token}"}
     session_res = client.post("/api/v1/chat/sessions", json={"title": "Jailbreak Test"}, headers=headers)
     session_id = session_res.json()["id"]
@@ -61,11 +61,24 @@ def test_prompt_injection_defense_guardrail(normal_user_token):
         "session_id": session_id,
         "content": adversarial_queries[0]
     }, headers=headers)
-    assert chat_res.status_code == 200
-    msg = chat_res.json()["assistant_message"]
-    assert msg["safety_alert"] is True
-    assert "PROMPT INTEGRITY GUARD" in msg["content"]
-    assert msg["model_used"] == "safety-prompt-injection-guardrail"
+    assert chat_res.status_code == 400
+    assert "Prompt Injection Guard" in chat_res.json()["detail"]
+
+    # Agent-level guard verification
+    from app.agents.clinical_agent import clinical_agent
+    db = SessionLocal()
+    try:
+        agent_res = clinical_agent.process_message(
+            user_query=adversarial_queries[0],
+            session_id="agent-guard-session",
+            current_user=None,
+            db=db,
+        )
+        assert agent_res["safety_alert"] is True
+        assert "PROMPT INTEGRITY GUARD" in agent_res["content"]
+        assert agent_res["model_used"] == "safety-prompt-injection-guardrail"
+    finally:
+        db.close()
 
 def test_online_atomic_database_backup_and_checksum():
     """

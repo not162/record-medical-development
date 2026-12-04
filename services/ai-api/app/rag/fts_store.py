@@ -2,6 +2,9 @@ import sqlite3
 import re
 from typing import List, Tuple
 
+from app.rag.query_analysis import RAG_STOPWORDS
+
+
 class FTSStore:
     def init_table(self, conn: sqlite3.Connection):
         """Initializes the FTS5 virtual table for sparse keyword retrieval."""
@@ -50,9 +53,12 @@ class FTSStore:
         Executes BM25 ranking keyword search over FTS5 virtual table.
         Returns list of (chunk_id, bm25_score).
         """
-        # Sanitize query for FTS5 (escape special symbols)
+        # Sanitize query for FTS5 (escape special symbols and drop stop words)
         cleaned = re.sub(r"[^\w\s]", " ", query).strip()
-        tokens = [t for t in cleaned.split() if len(t) > 1]
+        tokens = [
+            t for t in cleaned.split()
+            if len(t) > 1 and t.lower() not in RAG_STOPWORDS
+        ]
         if not tokens:
             return []
 

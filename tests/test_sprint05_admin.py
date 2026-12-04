@@ -17,8 +17,8 @@ client = TestClient(app)
 @pytest.fixture
 def admin_token():
     res = client.post("/api/v1/auth/login", json={
-        "username_or_email": "admin_rsukt",
-        "password": "AdminKlinis2026!#Safe"
+        "username_or_email": "periset",
+        "password": "password"
     })
     return res.json()["access_token"]
 
