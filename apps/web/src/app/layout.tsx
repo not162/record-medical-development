@@ -5,6 +5,7 @@ import { Providers } from "@/lib/providers";
 import { PwaRegistration } from "@/components/PwaRegistration";
 import BrandLoader from "@/components/BrandLoader";
 import { THEME_INIT_SCRIPT } from "@/components/ThemeToggle";
+import { Analytics } from "@vercel/analytics/next";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -80,6 +81,7 @@ export default function RootLayout({
           <PwaRegistration />
           {children}
         </Providers>
+        <Analytics />
         {/* 3.3 Structured Data (Schema.org / MedicalOrganization) */}
         <script
           type="application/ld+json"
