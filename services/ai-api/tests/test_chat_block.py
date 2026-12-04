@@ -32,6 +32,9 @@ P = settings.API_V1_PREFIX
 
 
 def _mk(db, name, role):
+    u = db.query(User).filter(User.username == name).first()
+    if u is not None:
+        return u
     u = User(username=name, email=f"{name}@example.test", hashed_password=hash_password("Password123!"),
              role=role, is_active=True, full_name=name)
     db.add(u)
@@ -74,6 +77,8 @@ ENDPOINTS = [
     ("POST", "/chat/messages/stream", {"session_id": "s-blk", "content": "Saya batuk dua hari", "reasoning_mode": "fast"}),
     ("GET", "/chat/quota", None),
     ("POST", "/chat/quota/reset", None),
+    ("GET", "/chat/memory", None),
+    ("POST", "/chat/memory", {"category": "riwayat", "content": "test riwayat"}),
     ("POST", "/chat/feedback", {"session_id": PATIENT_SESSION, "message_id": "m1", "feedback_type": "LIKE"}),
     ("GET", "/chat/citations/none", None),
     ("POST", "/chat/sessions/upgrade", {"guest_session_id": "g1", "messages": [{"sender": "user", "content": "halo"}]}),
@@ -111,7 +116,7 @@ def test_user_still_allowed_on_account_endpoints():
     assert client.get(P + "/chat/sessions", headers=h).status_code == 200
     assert client.get(P + f"/chat/sessions/{PATIENT_SESSION}", headers=h).status_code == 200
     q = client.get(P + "/chat/quota", headers=h)
-    assert q.status_code == 200 and q.json()["quota_max"] == 7
+    assert q.status_code == 200 and q.json().get("unlimited") is True and q.json().get("is_clinic_health_lock") is False
     assert client.delete(P + f"/chat/sessions/{new_id}", headers=h).status_code == 200
 
 

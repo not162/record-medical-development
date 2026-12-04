@@ -26,6 +26,7 @@ class User(Base):
     # Relationships
     patient_profile = relationship("PatientProfile", back_populates="user", uselist=False, cascade="all, delete-orphan")
     chat_sessions = relationship("ChatSession", back_populates="user", cascade="all, delete-orphan")
+    patient_memories = relationship("PatientMemory", back_populates="user", cascade="all, delete-orphan")
     feedback_records = relationship("FeedbackRecord", back_populates="user")
     audit_logs = relationship("AuditLog", back_populates="user")
 
@@ -184,3 +185,24 @@ class TrainingJob(Base):
     created_by: Any = Column(String(50), default="ADMIN", nullable=False)
     created_at: Any = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc), nullable=False)
     completed_at: Any = Column(DateTime, nullable=True)
+
+
+class PatientMemory(Base):
+    __tablename__ = "patient_memories"
+    __table_args__ = (
+        Index("ix_patient_memories_user_active_updated", "user_id", "is_active", "updated_at"),
+    )
+
+    id: Any = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id: Any = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    category: Any = Column(String(32), nullable=False, default="keluhan")  # keluhan|obat|alergi|riwayat|preferensi|ringkasan_sesi
+    memory_key: Any = Column(String(120), nullable=False, index=True)
+    content: Any = Column(Text, nullable=False)
+    source_session_id: Any = Column(String(36), nullable=True)
+    is_pinned: Any = Column(Boolean, default=False, nullable=False)
+    is_active: Any = Column(Boolean, default=True, nullable=False)
+    hit_count: Any = Column(Integer, default=1, nullable=False)
+    created_at: Any = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc), nullable=False)
+    updated_at: Any = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc), onupdate=lambda: datetime.datetime.now(datetime.timezone.utc), nullable=False)
+
+    user = relationship("User", back_populates="patient_memories")

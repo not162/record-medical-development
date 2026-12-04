@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, ShieldCheck } from "lucide-react";
@@ -9,6 +9,7 @@ import { AuthShell, FieldHint, FieldLabel, FormAlert } from "@/components/auth/A
 import { PasswordInput, StrengthMeter } from "@/components/auth/PasswordInput";
 import { BLOOD_TYPES, ageFromIso, todayLocalIso } from "@/lib/age";
 
+const emptySubscribe = () => () => {};
 const RESERVED = ["admin", "administrator", "root", "superuser", "admin_rsukt", "system"];
 const USERNAME_RE = /^[a-z0-9._]{3,30}$/;
 const EMAIL_RE = /^[\w.-]+@[\w.-]+\.\w+$/;
@@ -25,9 +26,8 @@ export default function RegisterPage() {
   const [birthDate, setBirthDate] = useState("");
   const [bloodType, setBloodType] = useState("");
   const [agree, setAgree] = useState(false);
-  // tanggal hari ini dibaca di effect (bukan saat render) agar tidak dibekukan saat prerender
-  const [today, setToday] = useState("");
-  useEffect(() => setToday(todayLocalIso()), []);
+  // tanggal hari ini dibaca di client store (bukan saat prerender) agar aman pada SSR/hydration
+  const today = useSyncExternalStore(emptySubscribe, todayLocalIso, () => "");
   const agePreview = birthDate && today ? ageFromIso(birthDate, today) : null;
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);

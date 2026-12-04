@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
-  Sparkles, Play, Loader2, AlertCircle, Download, Brain, Scale, Repeat, Tags, HeartPulse, Search,
+  Sparkles, Play, Loader2, AlertCircle, Download, Brain, Scale, Repeat, Tags, HeartPulse, Search, Database, ShieldCheck,
 } from "lucide-react";
 import {
   api,
@@ -15,6 +15,7 @@ import {
 import { useLiveQuery, broadcastChange, LiveIndicator } from "@/lib/realtime";
 
 const REPORT_KEY = ["admin", "insights", "report"] as const;
+const RLHF_MEM_KEY = ["admin", "insights", "rlhf-memory"] as const;
 
 function isReport(r: unknown): r is InsightsReport {
   return !!r && typeof r === "object" && "version" in (r as Record<string, unknown>);
@@ -70,14 +71,31 @@ function WeightBars({ before, after }: { before: Record<string, number>; after: 
 
 export default function InsightsPage() {
   const reportQ = useLiveQuery(REPORT_KEY, () => api.admin.insights.report(), { intervalMs: 15000 });
+  const rlhfMemQ = useLiveQuery(RLHF_MEM_KEY, () => api.admin.insights.rlhfMemory(), { intervalMs: 15000 });
   const report = isReport(reportQ.data) ? reportQ.data : null;
+  const rlhfMem = rlhfMemQ.data;
 
   const [cfg, setCfg] = useState<InsightsTrainConfig>({ rounds: 4, rlhf_random_rate: 0.2, rlhf_beta: 0.5, cardio_rows: 15000 });
   const train = useMutation({
     mutationFn: () => api.admin.insights.train(cfg),
     onSuccess: () => {
       reportQ.refetch();
+      rlhfMemQ.refetch();
       broadcastChange(REPORT_KEY);
+    },
+  });
+  const runRsiM = useMutation({
+    mutationFn: () => api.admin.insights.runRsi(),
+    onSuccess: () => {
+      rlhfMemQ.refetch();
+      broadcastChange(RLHF_MEM_KEY);
+    },
+  });
+  const retrainStdpM = useMutation({
+    mutationFn: () => api.admin.insights.retrainStdp(6),
+    onSuccess: () => {
+      rlhfMemQ.refetch();
+      broadcastChange(RLHF_MEM_KEY);
     },
   });
 
@@ -171,6 +189,83 @@ export default function InsightsPage() {
         <p className="text-[10px] text-slate-500 mt-2">
           Ekspor Colab hanya berisi dataset yang sudah disetujui. Teks chat pasien tetap di server dan tidak ikut diunduh.
         </p>
+      </Card>
+
+      <Card title="Memori RLHF Menyeluruh, Retention & Recursive Self-Improvement (RSI)" icon={Database}>
+        {rlhfMem ? (
+          <div className="space-y-4 text-xs">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[11px] text-slate-500">Retention Buffer</div>
+                <div className="text-lg font-bold text-slate-900 mt-0.5 tabular-nums">
+                  {rlhfMem.continuous_batching.retention.total_retained}/{rlhfMem.continuous_batching.retention.max_capacity}
+                </div>
+                <div className="text-[10px] text-slate-500">
+                  Jangkar terverifikasi: {rlhfMem.continuous_batching.retention.verified_anchors}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[11px] text-slate-500">RLHF Online (Fast/Think)</div>
+                <div className="text-lg font-bold text-slate-900 mt-0.5 tabular-nums">
+                  {(rlhfMem.rlhf.modes?.fast?.n ?? 0) + (rlhfMem.rlhf.modes?.thinking?.n ?? 0)} sinyal
+                </div>
+                <div className="text-[10px] text-slate-500">
+                  Bias thinking: {rlhfMem.rlhf.router_bias_thinking.toFixed(3)}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[11px] text-slate-500">STDP Re-Ranker</div>
+                <div className="text-lg font-bold text-slate-900 mt-0.5 tabular-nums">
+                  {rlhfMem.stdp.ltp_events} / {rlhfMem.stdp.ltd_events}
+                </div>
+                <div className="text-[10px] text-slate-500">LTP / LTD plastisitas</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[11px] text-slate-500">Looped GPT-3 & Batching</div>
+                <div className="text-lg font-bold text-slate-900 mt-0.5 tabular-nums">
+                  {rlhfMem.continuous_batching.avg_batch_latency_ms} ms
+                </div>
+                <div className="text-[10px] text-slate-500">
+                  Checkpoint: {rlhfMem.looped_gpt3_ready ? "Siap (FP8+BF16)" : "Fallback heuristik"}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div className="text-[11px] text-emerald-700 flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Red-Flag Safety Gate
+                </div>
+                <div className="text-lg font-bold text-emerald-900 mt-0.5 tabular-nums">
+                  {pct(rlhfMem.safety_gate.safety_rate)} ({rlhfMem.safety_gate.passed_count}/{rlhfMem.safety_gate.total})
+                </div>
+                <div className="text-[10px] text-emerald-700">
+                  Siklus RSI tersimpan: {rlhfMem.total_cycles}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => runRsiM.mutate()}
+                disabled={runRsiM.isPending}
+                className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                {runRsiM.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Repeat className="w-3.5 h-3.5" />}
+                <span>{runRsiM.isPending ? "Menjalankan RSI..." : "Jalankan 1 Siklus RSI"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => retrainStdpM.mutate()}
+                disabled={retrainStdpM.isPending}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 disabled:opacity-50"
+              >
+                {retrainStdpM.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Brain className="w-3.5 h-3.5" />}
+                <span>{retrainStdpM.isPending ? "Melatih STDP..." : "Latih Ulang STDP Re-Ranker"}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="text-xs text-slate-500">Memuat memori RLHF & status RSI...</div>
+        )}
       </Card>
 
       {!report ? (

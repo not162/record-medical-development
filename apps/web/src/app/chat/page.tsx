@@ -19,28 +19,24 @@ import {
   Activity, Plus, MessageSquare, ExternalLink, X,
   History, ShieldCheck, Stethoscope,
   Trash2, Shield, Lock, FileCheck,
-  Clock, PhoneCall, Calendar, Download, RefreshCw, Zap, Brain, Loader2
+  Database, Pin, Download, Zap, Brain, Loader2
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { isAdminRole } from "@/lib/roles";
-import { API_BASE_URL, getToken } from "@/lib/api";
+import { api, API_BASE_URL, getToken } from "@/lib/api";
 import { getChatTier } from "@/lib/chat/tiers";
 
-export interface QuotaStatus {
-  quota_used: number;
-  quota_max: number;
-  quota_remaining: number;
-  is_clinic_health_lock: boolean;
-  reset_at: string | null;
-  seconds_remaining: number;
-  window_hours: number;
-  policy: string;
-  referral_info: {
-    emergency_phone: string;
-    hospital_name: string;
-    clinic_name: string;
-    operating_hours: string;
-  };
+export interface PatientMemoryItem {
+  id: string;
+  category: string;
+  memory_key: string;
+  content: string;
+  source_session_id: string | null;
+  is_pinned: boolean;
+  is_active: boolean;
+  hit_count: number;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 interface Citation {
@@ -271,16 +267,7 @@ export default function ChatPage() {
   const [sessions, setSessions] = useState<SessionItem[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "welcome-1",
-      sender: "assistant",
-      content: "Halo! Saya asisten kesehatan AI dari RSUKT. Anda bisa bertanya seputar kesehatan, menjelaskan keluhan, atau menanyakan layanan rumah sakit.\n\nJawaban saya mengacu pada pedoman yang sudah disetujui tim medis kami. Ada yang bisa saya bantu hari ini?",
-      department: "Umum",
-      timestamp: "Baru saja",
-      scanningDeteksiBahasa: null,
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [inputQuery, setInputQuery] = useState("");
 
   // Teks dari halaman lain (mis. "Tanyakan ke asisten" di Tips Hidup Sehat) diisikan ke kotak pesan, tidak terkirim otomatis.
@@ -301,13 +288,19 @@ export default function ChatPage() {
   const [totalSessionMessages, setTotalSessionMessages] = useState<number>(0);
   const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [loadingStage, setLoadingStage] = useState<string>("Memproses keluhan...");
   const [reasoningMode, setReasoningMode] = useState<"thinking" | "fast">("thinking");
-  const [quotaStatus, setQuotaStatus] = useState<QuotaStatus | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState<number>(0);
-  // kartu batas kuota ringkas secara default agar jawaban AI tetap terlihat
-  const [lockDetailsOpen, setLockDetailsOpen] = useState(false);
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(null);
   const [showConsentModal, setShowConsentModal] = useState(false);
+
+  // Cross-Session Patient Memory Management (manage memory agar agent mengingat sesi sebelumnya)
+  const [memories, setMemories] = useState<PatientMemoryItem[]>([]);
+  const [memoryStyle, setMemoryStyle] = useState<string>("Adaptif Seimbang");
+  const [rlhfFeedbackCount, setRlhfFeedbackCount] = useState<number>(0);
+  const [showMemoryModal, setShowMemoryModal] = useState(false);
+  const [newMemoryCategory, setNewMemoryCategory] = useState<string>("riwayat");
+  const [newMemoryText, setNewMemoryText] = useState<string>("");
+  const [isSavingMemory, setIsSavingMemory] = useState(false);
 
   // RLHF Feedback State (Modal koreksi respon jika unlike)
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
@@ -316,51 +309,21 @@ export default function ChatPage() {
   const [feedbackNotes, setFeedbackNotes] = useState<string>("");
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
 
-  const formatCountdown = (totalSeconds: number) => {
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-  };
-
-  const fetchQuota = useCallback(async () => {
+  const refreshMemories = useCallback(async () => {
     if (isAdminRole(userRole)) return;
     const token = getToken();
     if (!token) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/chat/quota`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data: QuotaStatus = await res.json();
-        setQuotaStatus(data);
-        if (data.seconds_remaining) {
-          setSecondsLeft(data.seconds_remaining);
-        }
+      const data = await api.chat.memory.list();
+      setMemories(data.items || []);
+      if (data.personalization) {
+        setMemoryStyle(data.personalization.preferred_style || "Adaptif Seimbang");
+        setRlhfFeedbackCount(data.personalization.rlhf_feedback_count || 0);
       }
     } catch {
-      // offline fallback
+      // non-blocking memory refresh
     }
   }, [userRole]);
-
-  const handleResetQuota = async () => {
-    const token = getToken();
-    if (!token) return;
-    try {
-      const res = await fetch(`${API_BASE_URL}/chat/quota/reset`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setQuotaStatus(data.quota);
-        setSecondsLeft(0);
-        alert("Batas harian berhasil di-reset untuk pengujian.");
-      }
-    } catch {
-      // ignore
-    }
-  };
 
   const handleDownloadSummary = () => {
     let summaryText = `RINGKASAN PERCAKAPAN - RSUKT\n`;
@@ -368,15 +331,10 @@ export default function ChatPage() {
     summaryText += `Tanggal Unduh: ${new Date().toLocaleString("id-ID")}\n`;
     summaryText += `ID Sesi: ${currentSessionId || "N/A"}\n`;
     summaryText += `Mode Penalaran: ${reasoningMode.toUpperCase()}\n`;
-    summaryText += `Status Kuota: ${quotaStatus ? quotaStatus.quota_used : 0}/7 Respon (Siklus 24 Jam Penuh)\n`;
     summaryText += `============================================================\n\n`;
     messages.forEach((m, idx) => {
       summaryText += `[${idx + 1}] [${m.sender.toUpperCase()}] ${m.timestamp}\n`;
       summaryText += `${m.content}\n\n`;
-      if (m.scanningDeteksiBahasa?.scanning_result) {
-        const sr = m.scanningDeteksiBahasa.scanning_result;
-        summaryText += `   Tingkat Urgensi: ${sr.urgensi_triase} | ICD-10: ${sr.icd10_code || "-"} | Spesialisasi: ${sr.departemen_rekomendasi}\n\n`;
-      }
     });
     summaryText += `============================================================\n`;
     summaryText += `CATATAN SARAN:\n`;
@@ -392,49 +350,130 @@ export default function ChatPage() {
   };
 
   useEffect(() => {
+    if (authLoading || isAdminRole(userRole)) return;
+    const token = getToken();
+    if (!token) return;
     let ignore = false;
-    const initQuota = async () => {
-      // Admin tidak pernah memanggil API percakapan pasien.
-      if (authLoading || isAdminRole(userRole)) return;
-      const token = getToken();
-      if (!token || ignore) return;
-      try {
-        const res = await fetch(`${API_BASE_URL}/chat/quota`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (res.ok && !ignore) {
-          const data: QuotaStatus = await res.json();
-          setQuotaStatus(data);
-          if (data.seconds_remaining) {
-            setSecondsLeft(data.seconds_remaining);
-          }
+    void api.chat.memory
+      .list()
+      .then((data) => {
+        if (ignore) return;
+        setMemories(data.items || []);
+        if (data.personalization) {
+          setMemoryStyle(data.personalization.preferred_style || "Adaptif Seimbang");
+          setRlhfFeedbackCount(data.personalization.rlhf_feedback_count || 0);
         }
-      } catch {
-        // ignore
-      }
-    };
-    initQuota();
+      })
+      .catch(() => {
+        // non-blocking memory refresh
+      });
     return () => {
       ignore = true;
     };
   }, [authLoading, userRole]);
 
-  useEffect(() => {
-    if (!secondsLeft || secondsLeft <= 0) return;
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (!prev || prev <= 1) {
-          fetchQuota();
-          return 0;
-        }
-        return prev - 1;
+  const handleSaveManualMemory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMemoryText.trim() || isSavingMemory) return;
+    setIsSavingMemory(true);
+    try {
+      await api.chat.memory.create({
+        category: newMemoryCategory,
+        content: newMemoryText.trim(),
+        is_pinned: true,
       });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [secondsLeft, fetchQuota]);
+      setNewMemoryText("");
+      await refreshMemories();
+    } catch {
+      alert("Gagal menyimpan catatan memori.");
+    } finally {
+      setIsSavingMemory(false);
+    }
+  };
+
+  const handleToggleMemoryPin = async (item: PatientMemoryItem) => {
+    setMemories((prev) => prev.map((m) => (m.id === item.id ? { ...m, is_pinned: !m.is_pinned } : m)));
+    try {
+      await api.chat.memory.update(item.id, { is_pinned: !item.is_pinned });
+    } catch {
+      refreshMemories();
+    }
+  };
+
+  const handleToggleMemoryActive = async (item: PatientMemoryItem) => {
+    setMemories((prev) => prev.map((m) => (m.id === item.id ? { ...m, is_active: !m.is_active } : m)));
+    try {
+      await api.chat.memory.update(item.id, { is_active: !item.is_active });
+    } catch {
+      refreshMemories();
+    }
+  };
+
+  const handleDeleteMemory = async (memoryId: string) => {
+    setMemories((prev) => prev.filter((m) => m.id !== memoryId));
+    try {
+      await api.chat.memory.remove(memoryId);
+    } catch {
+      refreshMemories();
+    }
+  };
+
+  const handleClearMemories = async () => {
+    if (!confirm("Hapus seluruh catatan memori lintas sesi Anda?")) return;
+    setMemories([]);
+    try {
+      await api.chat.memory.clearAll();
+    } catch {
+      refreshMemories();
+    }
+  };
+
+  const createNewSession = useCallback(async () => {
+    const token = getToken();
+    if (!token) {
+      setCurrentSessionId(null);
+      setMessages([]);
+      setHasMoreMessages(false);
+      setNextMessageCursor(null);
+      setTotalSessionMessages(0);
+      setIsHistoryDrawerOpen(false);
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/chat/sessions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ title: "Percakapan Baru" })
+      });
+      if (res.ok) {
+        const newSess = await res.json();
+        setCurrentSessionId(newSess.id);
+        // Kembalikan tepat ke tampilan kartu awal bersih ("Asisten Kesehatan AI RSUKT")
+        setMessages([]);
+        setHasMoreMessages(false);
+        setNextMessageCursor(null);
+        setTotalSessionMessages(0);
+        setSessions((prev) => [
+          {
+            id: newSess.id,
+            title: newSess.title || "Percakapan Baru",
+            updated_at: newSess.updated_at || new Date().toISOString(),
+            message_count: 0,
+          },
+          ...prev.filter((s) => s.id !== newSess.id),
+        ]);
+        setIsHistoryDrawerOpen(false);
+      }
+    } catch {
+      // offline fallback
+    }
+  }, []);
 
   const handleDeleteSession = async (sessId: string) => {
-    if (!confirm("Hapus percakapan ini secara permanen?")) return;
+    if (!confirm("Hapus percakapan ini? Memori penting pasien tetap tersimpan agar sesi baru tetap mengingat keluhan Anda.")) return;
     const token = getToken();
     if (!token) return;
     try {
@@ -445,8 +484,9 @@ export default function ChatPage() {
       if (res.ok) {
         setSessions((prev) => prev.filter((s) => s.id !== sessId));
         if (currentSessionId === sessId) {
-          createNewSession();
+          await createNewSession();
         }
+        refreshMemories();
       }
     } catch {
       // offline fallback
@@ -574,50 +614,22 @@ export default function ChatPage() {
     };
   }, [loadSession, authLoading, userRole]);
 
-  const createNewSession = async () => {
-    const token = getToken();
-    if (!token) return;
-    try {
-      const res = await fetch(`${API_BASE_URL}/chat/sessions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ title: "Percakapan Baru" })
-      });
-      if (res.ok) {
-        const newSess = await res.json();
-        setCurrentSessionId(newSess.id);
-        setMessages([
-          {
-            id: `welcome-${Date.now()}`,
-            sender: "assistant",
-            content: "Halo! Percakapan baru sudah dibuka. Silakan tanyakan atau ceritakan keluhan Anda.",
-            department: "Umum",
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            scanningDeteksiBahasa: null,
-          }
-        ]);
-        fetchSessions();
-        setIsHistoryDrawerOpen(false);
-      }
-    } catch {
-      // offline fallback
-    }
-  };
+  // Sinkronisasi event tombol "Percakapan Baru" / "Sesi Baru" dari sidebar layout
+  useEffect(() => {
+    const onNew = () => {
+      void createNewSession();
+    };
+    window.addEventListener("rsukt:new-session", onNew);
+    return () => window.removeEventListener("rsukt:new-session", onNew);
+  }, [createNewSession]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputQuery.trim() || isGenerating) return;
 
-    if (quotaStatus?.is_clinic_health_lock && !isAdmin) {
-      alert("Batas 7 jawaban AI hari ini sudah tercapai. Silakan coba lagi besok.");
-      return;
-    }
-
     const query = inputQuery.trim();
     setInputQuery("");
+    setLoadingStage("Memeriksa memori & triase...");
 
     let activeSessId = currentSessionId;
     const token = getToken();
@@ -679,6 +691,7 @@ export default function ChatPage() {
         const effectiveMode = token ? reasoningMode : "fast";
 
         // Respons Percakapan Real-Time (Server-Sent Events)
+        setLoadingStage("Menyusun jawaban klinis...");
         const res = await fetch(`${API_BASE_URL}/chat/messages/stream`, {
           method: "POST",
           headers,
@@ -692,17 +705,13 @@ export default function ChatPage() {
         });
 
         if (res.status === 429) {
-          const errData = await res.json();
-          if (errData.detail?.quota_status) {
-            setQuotaStatus(errData.detail.quota_status);
-            setSecondsLeft(errData.detail.quota_status.seconds_remaining || 86400);
-          }
+          const errData = await res.json().catch(() => ({}));
           const lockedReply: Message = {
-            id: `lock-${Date.now()}`,
+            id: `rate-${Date.now()}`,
             sender: "assistant",
-            content: "⚠️ **Batas jawaban AI hari ini sudah tercapai (7 dari 7)** ⚠️\n\nDemi keselamatan Anda, chat ditutup sementara selama 24 jam.\n\nJika perlu bantuan, hubungi IGD 119 atau buat janji ke poli RSUKT untuk diperiksa langsung oleh dokter.",
-            department: "Clinic Health",
-            safetyAlert: true,
+            content: errData?.detail?.message || errData?.detail || "Permintaan terlalu cepat. Silakan tunggu beberapa detik lalu coba lagi.",
+            department: "Sistem",
+            safetyAlert: false,
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           };
           setMessages((prev) => [...prev.filter((m) => m.id !== streamMsgId), lockedReply]);
@@ -747,12 +756,6 @@ export default function ChatPage() {
                     )
                   );
                 } else if (parsed.type === "done") {
-                  if (parsed.quota_status) {
-                    setQuotaStatus(parsed.quota_status);
-                    if (parsed.quota_status.seconds_remaining) {
-                      setSecondsLeft(parsed.quota_status.seconds_remaining);
-                    }
-                  }
                   const asst = parsed.assistant_message;
                   setMessages((prev) =>
                     prev.map((m) =>
@@ -770,7 +773,10 @@ export default function ChatPage() {
                         : m
                     )
                   );
-                  if (token) fetchSessions();
+                  if (token) {
+                    fetchSessions();
+                    refreshMemories();
+                  }
                 }
               } catch {
                 // ignore incomplete json chunk
@@ -792,9 +798,6 @@ export default function ChatPage() {
 
           if (syncRes.ok) {
             const data = await syncRes.json();
-            if (data.quota_status) {
-              setQuotaStatus(data.quota_status);
-            }
             const asst = data.assistant_message;
             setMessages((prev) =>
               prev.map((m) =>
@@ -813,7 +816,10 @@ export default function ChatPage() {
                   : m
               )
             );
-            if (token) fetchSessions();
+            if (token) {
+              fetchSessions();
+              refreshMemories();
+            }
           } else {
             throw new Error("Gagal menerima respons dari server");
           }
@@ -872,6 +878,7 @@ export default function ChatPage() {
             return msg;
           })
         );
+        refreshMemories();
       }
     } catch {
       setMessages((prev) =>
@@ -975,7 +982,7 @@ export default function ChatPage() {
                   e.stopPropagation();
                   handleDeleteSession(sess.id);
                 }}
-                className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0"
+                className="opacity-70 sm:opacity-60 group-hover:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0"
                 title="Hapus percakapan"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -990,10 +997,11 @@ export default function ChatPage() {
 
       {/* Main Chat Workspace */}
       <div className="flex-1 flex flex-col h-full max-w-4xl w-full mx-auto p-3 sm:p-5 overflow-hidden">
-        {/* Top Header Banner */}
-        <div className="mb-3 px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2.5 text-xs text-slate-700">
+        {/* Top Header Banner: tersusun rapi, seimbang & tanpa batas kuota harian */}
+        <div className="mb-3 px-3 py-2 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
           <div className="flex items-center gap-2 flex-wrap">
             <button
+              type="button"
               onClick={() => setIsHistoryDrawerOpen(!isHistoryDrawerOpen)}
               className="xl:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200"
               title="Buka Riwayat Percakapan"
@@ -1001,72 +1009,79 @@ export default function ChatPage() {
               <History className="w-3.5 h-3.5 text-cyan-600" />
             </button>
 
-            {/* Mode Selector Pasien: Hanya Thinking Mode dan Fast Mode (Bebas dari jargon ML/DL) */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-50/70 border border-cyan-200 text-cyan-900 text-xs font-semibold shadow-2xs">
-                <Stethoscope className="w-4 h-4 text-cyan-700 shrink-0" />
-                <span className="hidden sm:inline">Asisten AI Medis</span>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Terpandu
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReasoningMode("thinking");
-                                      }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition ${
-                    reasoningMode === "thinking"
-                      ? "bg-white text-indigo-700 shadow-2xs border border-indigo-200"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                  title="Thinking Mode"
-                >
-                  <Brain className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>Thinking Mode</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReasoningMode("fast");
-                                      }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition ${
-                    reasoningMode === "fast"
-                      ? "bg-white text-amber-700 shadow-2xs border border-amber-200"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                  title="Fast Mode"
-                >
-                  <Zap className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Fast Mode</span>
-                </button>
-              </div>
-            </div>
-            {/* Daily Quota Counter Badge (Max 7 / 24 Hours) */}
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border bg-slate-50 border-slate-200 text-[11px] shadow-2xs">
-              <Clock className="w-3.5 h-3.5 text-cyan-600" />
-              <span className="text-slate-500">Kuota AI:</span>
-              <span className={`font-bold ${
-                quotaStatus && quotaStatus.quota_used >= 7
-                  ? "text-red-600"
-                  : quotaStatus && quotaStatus.quota_used >= 5
-                  ? "text-amber-600"
-                  : "text-emerald-700"
-              }`}>
-                {quotaStatus ? quotaStatus.quota_used : 0}/7 Respon
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-cyan-50/70 border border-cyan-200 text-cyan-900 text-xs font-semibold">
+              <Stethoscope className="w-3.5 h-3.5 text-cyan-700 shrink-0" />
+              <span className="hidden sm:inline">Asisten AI Medis</span>
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                Terpandu
               </span>
-              <span className="text-slate-400 text-[10px] hidden sm:inline">| 24 Jam</span>
             </div>
 
-                        {currentTier.tier === "GUEST" && messages.length > 1 && (
+            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setReasoningMode("thinking")}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition ${
+                  reasoningMode === "thinking"
+                    ? "bg-white text-indigo-700 shadow-2xs border border-indigo-200"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+                title="Thinking Mode"
+              >
+                <Brain className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Thinking Mode</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setReasoningMode("fast")}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition ${
+                  reasoningMode === "fast"
+                    ? "bg-white text-amber-700 shadow-2xs border border-amber-200"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+                title="Fast Mode"
+              >
+                <Zap className="w-3.5 h-3.5 text-amber-600" />
+                <span>Fast Mode</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap ml-auto">
+            {currentTier.tier === "AUTHENTICATED" && (
+              <button
+                type="button"
+                onClick={() => {
+                  refreshMemories();
+                  setShowMemoryModal(true);
+                }}
+                className="px-2.5 py-1 rounded-xl bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-cyan-900 text-[11px] font-semibold flex items-center gap-1.5 transition"
+                title="Kelola memori lintas sesi pasien"
+              >
+                <Database className="w-3.5 h-3.5 text-cyan-700" />
+                <span>Memori ({memories.filter((m) => m.is_active).length})</span>
+              </button>
+            )}
+
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={handleDownloadSummary}
+                className="px-2 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 transition"
+                title="Unduh ringkasan percakapan"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-600" />
+                <span className="hidden md:inline">Unduh</span>
+              </button>
+            )}
+
+            {currentTier.tier === "GUEST" && messages.length > 1 && (
               <button
                 type="button"
                 onClick={() => setShowUpgradeModal(true)}
-                className="px-2.5 py-1 rounded-xl btn-primary text-[11px] font-semibold flex items-center gap-1 transition shadow-2xs"
+                className="px-2.5 py-1 rounded-xl btn-primary text-[11px] font-semibold flex items-center gap-1 transition"
                 title="Simpan percakapan ke akun Anda"
               >
                 <span>Simpan ke Akun</span>
@@ -1076,17 +1091,17 @@ export default function ChatPage() {
             <button
               type="button"
               onClick={() => setShowConsentModal(true)}
-              className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold flex items-center gap-1 transition"
+              className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 transition"
               title="Data Anda dilindungi"
             >
               <Shield className="w-3 h-3 text-cyan-600" />
               <span>Consent</span>
             </button>
 
-            <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold flex items-center gap-1.5 shadow-2xs">
+            <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <span className="hidden sm:inline">Terverifikasi RSUKT</span>
-              <span className="text-[9px] text-emerald-600 font-normal">| Aman & Terjaga</span>
+              <span className="text-[9px] text-emerald-600 font-normal hidden md:inline">| Aman</span>
             </span>
           </div>
         </div>
@@ -1153,6 +1168,20 @@ export default function ChatPage() {
                   </button>
                 ))}
               </div>
+
+              {/* Cross-Session Memory Summary Strip (muncul ringkas bila sudah ada memori aktif) */}
+              {currentTier.tier === "AUTHENTICATED" && memories.filter((m) => m.is_active).length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowMemoryModal(true)}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-50/80 hover:bg-cyan-100 border border-cyan-200 text-[11px] text-cyan-900 font-medium transition"
+                >
+                  <Database className="w-3.5 h-3.5 text-cyan-700" />
+                  <span>
+                    {memories.filter((m) => m.is_active).length} catatan memori dari sesi sebelumnya aktif • <strong>Kelola Memori</strong>
+                  </span>
+                </button>
+              )}
 
               {/* Regulatory Trust Badge */}
               <div className="flex items-center justify-center gap-2 pt-2 text-[10px] text-slate-400">
@@ -1310,121 +1339,17 @@ export default function ChatPage() {
               <div className="w-8 h-8 rounded-xl bg-cyan-600 flex items-center justify-center text-white shrink-0 shadow-xs">
                 <PersonAvatar className="w-6 h-6" talking />
               </div>
-              <div className="p-3 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-cyan-600 animate-bounce"></div>
-                <div className="w-2 h-2 rounded-full bg-cyan-600 animate-bounce delay-100"></div>
-                <div className="w-2 h-2 rounded-full bg-cyan-600 animate-bounce delay-200"></div>
-                <span className="ml-1 text-slate-700 font-medium text-xs">
-                  Asisten sedang menyiapkan jawaban...
+              <div className="px-3.5 py-2 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center gap-2">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-600" />
+                <span className="text-slate-700 font-medium text-xs">
+                  {loadingStage}
                 </span>
               </div>
             </div>
           )}
         </div>
 
-        {/* Clinic Health Reset Looping Card (Maksimal 7 Keluaran AI / 24 Jam Penuh) */}
-        {quotaStatus?.is_clinic_health_lock && !lockDetailsOpen && (
-          <div className="mb-2 px-3 py-2 rounded-xl bg-red-50 border border-red-300 flex flex-wrap items-center gap-2 text-xs">
-            <Lock className="w-4 h-4 text-red-600 shrink-0" />
-            <span className="font-bold text-red-900">Batas 7 jawaban AI hari ini tercapai</span>
-            <span className="font-mono font-bold text-red-700">{formatCountdown(secondsLeft)}</span>
-            <div className="ml-auto flex items-center gap-2">
-              <a href="tel:119" className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold">
-                <PhoneCall className="w-3.5 h-3.5" /> IGD 119
-              </a>
-              <button type="button" onClick={() => setLockDetailsOpen(true)}
-                className="px-2.5 py-1.5 rounded-lg bg-white border border-red-200 text-red-800 font-semibold hover:bg-red-100">
-                Detail
-              </button>
-            </div>
-          </div>
-        )}
-        {quotaStatus?.is_clinic_health_lock && lockDetailsOpen && (
-          <div className="mb-3 p-4 sm:p-5 rounded-2xl bg-red-50 border-2 border-red-300 shadow-md space-y-4 max-h-[45vh] overflow-y-auto">
-            <button type="button" onClick={() => setLockDetailsOpen(false)}
-              className="float-right text-[11px] font-semibold text-red-800 hover:underline">
-              Ringkas
-            </button>
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-red-100 border border-red-200 flex items-center justify-center text-red-600 shrink-0 mt-0.5">
-                  <Lock className="w-5 h-5" />
-                </div>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-sm font-bold text-red-900">
-                      Batas Jawaban AI Hari Ini Tercapai (7 dari 7)
-                    </h4>
-                    <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-mono font-semibold">
-                      Chat ditutup sementara, buka lagi besok
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-700 leading-relaxed">
-                    Demi keselamatan Anda, asisten AI dibatasi 7 jawaban dalam 24 jam. Untuk keluhan Anda, sebaiknya periksa langsung ke dokter di poli rumah sakit.
-                  </p>
-                </div>
-              </div>
-
-              {/* 24-Hour Live Countdown Clock */}
-              <div className="shrink-0 bg-white p-3 rounded-xl border border-red-200 shadow-2xs text-left sm:text-right">
-                <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider flex items-center sm:justify-end gap-1">
-                  <Clock className="w-3.5 h-3.5 text-red-500 animate-pulse" />
-                  <span>Reset Sesi Dalam</span>
-                </div>
-                <div className="text-lg sm:text-xl font-mono font-bold text-red-600 mt-0.5">
-                  {formatCountdown(secondsLeft)}
-                </div>
-                <div className="text-[9px] text-slate-400">1 hari / 24 jam penuh</div>
-              </div>
-            </div>
-
-            {/* Direct Clinical Physical Referral CTAs */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-              <a
-                href="tel:119"
-                className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition shadow-xs"
-              >
-                <PhoneCall className="w-4 h-4" />
-                <span>Hubungi IGD 119</span>
-              </a>
-
-              <button
-                type="button"
-                onClick={() => alert("Membuka pendaftaran poli rawat jalan RSUKT.")}
-                className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white text-xs font-bold transition shadow-xs"
-              >
-                <Calendar className="w-4 h-4" />
-                <span>Jadwalkan Poli Fisik</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDownloadSummary}
-                className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold transition shadow-2xs"
-              >
-                <Download className="w-4 h-4 text-slate-600" />
-                <span>Unduh Ringkasan Chat</span>
-              </button>
-            </div>
-
-            {isEffectiveAdmin && (
-              <div className="pt-2.5 border-t border-red-100 flex items-center justify-between text-xs flex-wrap gap-2">
-                <span className="text-[11px] text-slate-500 font-mono">Mode Admin: Uji Coba Reset Kuota</span>
-                <button
-                  type="button"
-                  onClick={handleResetQuota}
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold flex items-center gap-1.5 transition"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>Reset Batas Harian</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Mobile-Friendly Composer Input Area */}
-              {/* 2.2 Guest Consent Banner (UU No. 27/2022) */}
+        {/* Guest Consent Banner (UU No. 27/2022) */}
       {currentTier.tier === "GUEST" && !guestConsentDismissed && (
         <div className="mb-2 p-2.5 rounded-xl bg-cyan-50/90 border border-cyan-200 flex items-center justify-between text-xs text-cyan-900 shadow-xs">
           <div className="flex items-center gap-2">
@@ -1442,17 +1367,11 @@ export default function ChatPage() {
           </button>
         </div>
       )}
-        {/* saat terkunci, kotak input disembunyikan: ruang layar dipakai untuk membaca jawaban */}
-        <form onSubmit={handleSendMessage} className={`relative mt-auto ${quotaStatus?.is_clinic_health_lock ? "hidden" : ""}`}>
-          <div className={`p-2 rounded-2xl border shadow-xs transition ${
-            quotaStatus?.is_clinic_health_lock
-              ? "bg-slate-100 border-red-200"
-              : "bg-white border-slate-300 focus-within:border-cyan-600 focus-within:ring-2 focus-within:ring-cyan-500/10"
-          }`}>
+        <form onSubmit={handleSendMessage} className="relative mt-auto">
+          <div className="p-2 rounded-2xl border shadow-xs transition bg-white border-slate-300 focus-within:border-cyan-600 focus-within:ring-2 focus-within:ring-cyan-500/10">
             <textarea
               rows={2}
               maxLength={currentTier.maxChars}
-              disabled={Boolean(quotaStatus?.is_clinic_health_lock)}
               value={inputQuery}
               onChange={(e) => setInputQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -1461,12 +1380,8 @@ export default function ChatPage() {
                   handleSendMessage(e);
                 }
               }}
-              placeholder={
-                quotaStatus?.is_clinic_health_lock
-                  ? "Batas 7 jawaban hari ini tercapai. Silakan hubungi IGD 119 atau datang ke poli RSUKT..."
-                  : "Ceritakan keluhan Anda (contoh: 'Dada saya nyeri sudah 30 menit dan menjalar ke lengan kiri, disertai sesak napas')..."
-              }
-              className="w-full bg-transparent p-2 text-xs sm:text-sm text-slate-900 placeholder-slate-500 focus:outline-none resize-none disabled:opacity-60"
+              placeholder="Ceritakan keluhan Anda (contoh: 'Dada saya nyeri sudah 30 menit dan menjalar ke lengan kiri, disertai sesak napas')..."
+              className="w-full bg-transparent p-2 text-xs sm:text-sm text-slate-900 placeholder-slate-500 focus:outline-none resize-none"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 px-1 sm:px-2">
@@ -1478,7 +1393,7 @@ export default function ChatPage() {
                   onChange={(e) => {
                     const m = e.target.value as "thinking" | "fast";
                     setReasoningMode(m);
-                                      }}
+                  }}
                   className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11px] text-slate-700 focus:outline-none focus:border-cyan-500 font-semibold disabled:opacity-80"
                 >
                   {currentTier.tier === "AUTHENTICATED" && (
@@ -1496,21 +1411,12 @@ export default function ChatPage() {
 
               <button
                 type="submit"
-                disabled={!inputQuery.trim() || isGenerating || Boolean(quotaStatus?.is_clinic_health_lock)}
+                disabled={!inputQuery.trim() || isGenerating}
                 className="py-2.5 px-4 rounded-xl btn-primary disabled:opacity-40 text-white font-semibold text-xs shadow-xs transition flex items-center gap-1.5 ml-auto"
               >
-                {quotaStatus?.is_clinic_health_lock ? (
-                  <>
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>Terkunci (24 Jam)</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="hidden sm:inline">Ceritakan Keluhan Anda</span>
-                    <span className="sm:hidden">Konsultasi</span>
-                    <Send className="w-3.5 h-3.5" />
-                  </>
-                )}
+                <span className="hidden sm:inline">Ceritakan Keluhan Anda</span>
+                <span className="sm:hidden">Konsultasi</span>
+                <Send className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -1852,6 +1758,150 @@ export default function ChatPage() {
                 className="px-4 py-2 rounded-xl btn-primary text-xs font-semibold shadow-sm transition disabled:opacity-50"
               >
                 {isSubmittingFeedback ? "Menyimpan Masukan..." : "Kirim Masukan"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Kelola Memori Lintas Sesi (Memory Management + Personalisasi RLHF) */}
+      {showMemoryModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-sm max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-cyan-50 border border-cyan-200 flex items-center justify-center text-cyan-700">
+                  <Database className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Kelola Memori Asisten</h3>
+                  <p className="text-[11px] text-slate-500">
+                    Catatan penting dari sesi sebelumnya tetap diingat meskipun riwayat chat dihapus. Gaya RLHF: <strong>{memoryStyle}</strong> ({rlhfFeedbackCount} masukan).
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMemoryModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveManualMemory} className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+              <select
+                value={newMemoryCategory}
+                onChange={(e) => setNewMemoryCategory(e.target.value)}
+                className="sm:col-span-3 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium"
+              >
+                <option value="riwayat">Riwayat</option>
+                <option value="alergi">Alergi</option>
+                <option value="obat">Obat Rutin</option>
+                <option value="keluhan">Keluhan</option>
+                <option value="preferensi">Preferensi</option>
+              </select>
+              <input
+                type="text"
+                value={newMemoryText}
+                onChange={(e) => setNewMemoryText(e.target.value)}
+                placeholder="Tambah catatan untuk selalu diingat (mis. Alergi obat aspirin atau riwayat asma)..."
+                className="sm:col-span-6 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-cyan-600"
+              />
+              <button
+                type="submit"
+                disabled={!newMemoryText.trim() || isSavingMemory}
+                className="sm:col-span-3 btn-primary px-3 py-2 rounded-xl text-xs font-semibold disabled:opacity-50"
+              >
+                {isSavingMemory ? "Menyimpan..." : "Simpan Memori"}
+              </button>
+            </form>
+
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1 text-xs">
+              {memories.length === 0 ? (
+                <div className="p-6 text-center text-slate-500 bg-slate-50 rounded-xl border border-slate-200">
+                  Belum ada catatan memori. Mulailah berkonsultasi atau tambahkan catatan di atas agar asisten mengingat konteks Anda antar-sesi.
+                </div>
+              ) : (
+                memories.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`p-3 rounded-xl border transition flex items-start justify-between gap-3 ${
+                      item.is_active ? "bg-white border-slate-200" : "bg-slate-50 border-slate-200 opacity-60"
+                    }`}
+                  >
+                    <div className="space-y-1 flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="px-2 py-0.5 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-[10px] font-semibold uppercase">
+                          {item.category}
+                        </span>
+                        {item.is_pinned && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-medium">
+                            Disematkan
+                          </span>
+                        )}
+                        <span className="text-[10px] text-slate-400">
+                          Diperbarui {item.hit_count}x
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-800 leading-relaxed break-words">{item.content}</p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleMemoryPin(item)}
+                        title={item.is_pinned ? "Lepas sematan" : "Sematkan"}
+                        className={`p-1.5 rounded-lg border transition ${
+                          item.is_pinned
+                            ? "bg-amber-50 border-amber-200 text-amber-700"
+                            : "bg-slate-50 border-slate-200 text-slate-400 hover:text-slate-700"
+                        }`}
+                      >
+                        <Pin className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleMemoryActive(item)}
+                        className={`px-2 py-1 rounded-lg border text-[10px] font-semibold transition ${
+                          item.is_active
+                            ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                            : "bg-slate-100 border-slate-200 text-slate-500"
+                        }`}
+                      >
+                        {item.is_active ? "Aktif" : "Jeda"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteMemory(item.id)}
+                        title="Hapus memori ini"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-xs">
+              {memories.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleClearMemories}
+                  className="px-3 py-1.5 rounded-xl text-red-600 hover:bg-red-50 font-semibold transition"
+                >
+                  Hapus Semua Memori
+                </button>
+              ) : (
+                <span className="text-[11px] text-slate-400">Privasi terlindungi (UU PDP No. 27/2022)</span>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowMemoryModal(false)}
+                className="px-4 py-2 btn-primary rounded-xl text-xs font-semibold ml-auto"
+              >
+                Selesai
               </button>
             </div>
           </div>

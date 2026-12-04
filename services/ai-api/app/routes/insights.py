@@ -283,3 +283,66 @@ def download_colab_file(filename: str, db: Session = Depends(get_db), user: User
     if not path.exists():
         pi.build_colab_bundle(export_safe_samples(db))
     return FileResponse(path, filename=filename, media_type="application/octet-stream")
+
+
+class RSIRunRequest(BaseModel):
+    max_replay_samples: int = Field(24, ge=1, le=200)
+    stdp_epochs: int = Field(2, ge=1, le=10)
+    tune_looped_steps: int = Field(4, ge=0, le=20)
+
+
+@router.get("/rlhf-memory")
+def get_comprehensive_rlhf_memory(
+    user: User = Depends(require_researcher),
+):
+    """
+    Ringkasan memori RLHF menyeluruh: reward online, Continuous Batching Retention Buffer
+    teranonimisasi, bobot sinaptik STDP re-ranker, status Looped GPT-3, dan riwayat siklus RSI.
+    """
+    from app.ml.looped_transformer import looped_safety_runtime
+    from app.ml.recursive_self_improvement import rsi_engine
+
+    status_data = rsi_engine.get_status()
+    return {
+        **status_data,
+        "looped_gpt3_ready": looped_safety_runtime.is_ready(),
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    }
+
+
+@router.post("/rsi/run")
+def run_recursive_self_improvement_cycle(
+    req: RSIRunRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_researcher),
+):
+    """Menjalankan 1 siklus Recursive Self-Improvement tergerbang keselamatan red-flag."""
+    from app.ml.recursive_self_improvement import rsi_engine
+
+    result = rsi_engine.run_cycle(
+        max_replay_samples=req.max_replay_samples,
+        stdp_epochs=req.stdp_epochs,
+        tune_looped_steps=req.tune_looped_steps,
+    )
+    _audit(db, user, "RSI_CYCLE_RUN", request, {
+        "status": result.get("status"),
+        "cycle_id": result.get("cycle_id"),
+        "safety_gate": result.get("safety_gate", {}).get("safety_rate"),
+    })
+    return result
+
+
+@router.post("/stdp/retrain")
+def retrain_stdp_reranker(
+    request: Request,
+    epochs: int = 6,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_researcher),
+):
+    """Melatih ulang bobot sinaptik STDP Re-Ranker pada dataset terverifikasi."""
+    from app.ml.stdp_reranker import stdp_reranker
+
+    res = stdp_reranker.train_on_datasets(epochs=max(1, min(20, epochs)), save=True)
+    _audit(db, user, "STDP_RERANKER_RETRAIN", request, {"val_after": res.get("val_after")})
+    return res

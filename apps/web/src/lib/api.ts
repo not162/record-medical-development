@@ -461,6 +461,50 @@ export const api = {
         apiRequest<InsightsCardioPrediction>("/admin/insights/predict/cardio", { method: "POST", body: jsonBody(data) }),
       exportColab: () =>
         apiRequest<{ files: string[]; generated_at: string }>("/admin/insights/export/colab", { method: "POST" }),
+      rlhfMemory: () =>
+        apiRequest<{
+          total_cycles: number;
+          last_cycle: Record<string, unknown> | null;
+          history: Array<Record<string, unknown>>;
+          safety_gate: { passed_count: number; total: number; safety_rate: number; gate_passed: boolean };
+          stdp: {
+            feature_weights: Record<string, number>;
+            updates_count: number;
+            ltp_events: number;
+            ltd_events: number;
+            last_trained_at: string | null;
+            last_metrics: Record<string, unknown>;
+          };
+          continuous_batching: {
+            total_requests: number;
+            total_batches: number;
+            avg_batch_size: number;
+            avg_batch_latency_ms: number;
+            retention: {
+              total_retained: number;
+              max_capacity: number;
+              verified_anchors: number;
+              positive_rlhf_items: number;
+              negative_rlhf_items: number;
+              by_decision: Record<string, number>;
+            };
+          };
+          rlhf: {
+            modes: Record<string, { n: number; like: number; dislike: number; ema_reward: number; weights: Record<string, number> }>;
+            router_bias_thinking: number;
+          };
+          looped_gpt3_ready: boolean;
+          generated_at: string;
+        }>("/admin/insights/rlhf-memory"),
+      runRsi: (cfg: { max_replay_samples?: number; stdp_epochs?: number; tune_looped_steps?: number } = {}) =>
+        apiRequest<Record<string, unknown>>("/admin/insights/rsi/run", {
+          method: "POST",
+          body: jsonBody({ max_replay_samples: 24, stdp_epochs: 2, tune_looped_steps: 4, ...cfg }),
+        }),
+      retrainStdp: (epochs = 6) =>
+        apiRequest<Record<string, unknown>>(`/admin/insights/stdp/retrain?epochs=${epochs}`, {
+          method: "POST",
+        }),
       downloadColabFile: async (filename: string): Promise<Blob> => {
         const token = getToken();
         const res = await fetch(`${API_BASE_URL}/admin/insights/export/colab/${encodeURIComponent(filename)}`, {
@@ -552,6 +596,47 @@ export const api = {
       }),
     getQuota: () => apiRequest<QuotaStatus>("/chat/quota"),
     resetQuota: () => apiRequest<{ message: string; quota: QuotaStatus }>("/chat/quota/reset", { method: "POST" }),
+    memory: {
+      list: () =>
+        apiRequest<{
+          items: Array<{
+            id: string;
+            category: string;
+            memory_key: string;
+            content: string;
+            source_session_id: string | null;
+            is_pinned: boolean;
+            is_active: boolean;
+            hit_count: number;
+            created_at: string | null;
+            updated_at: string | null;
+          }>;
+          total: number;
+          active_count: number;
+          personalization: { preferred_style: string; rlhf_feedback_count: number };
+        }>("/chat/memory"),
+      create: (data: { category: string; content: string; is_pinned?: boolean }) =>
+        apiRequest<{ status: string; item: Record<string, unknown> }>("/chat/memory", {
+          method: "POST",
+          body: JSON.stringify(data),
+        }),
+      update: (
+        memoryId: string,
+        data: { category?: string; content?: string; is_pinned?: boolean; is_active?: boolean }
+      ) =>
+        apiRequest<{ status: string; item: Record<string, unknown> }>(`/chat/memory/${encodeURIComponent(memoryId)}`, {
+          method: "PATCH",
+          body: JSON.stringify(data),
+        }),
+      remove: (memoryId: string) =>
+        apiRequest<{ status: string; deleted_id: string }>(`/chat/memory/${encodeURIComponent(memoryId)}`, {
+          method: "DELETE",
+        }),
+      clearAll: () =>
+        apiRequest<{ status: string; deleted_count: number }>("/chat/memory", {
+          method: "DELETE",
+        }),
+    },
     submitFeedback: (data: {
       session_id: string;
       message_id: string;
@@ -559,7 +644,15 @@ export const api = {
       improvement_category?: string;
       notes?: string;
     }) =>
-      apiRequest<{ status: string; reward_rate: number; adjusted_score: number; meta: Record<string, unknown> }>(
+      apiRequest<{
+        status: string;
+        message: string;
+        feedback_id: string;
+        feedback_type: string;
+        rlhf_signal: string;
+        improvement_category?: string | null;
+        created_at: string;
+      }>(
         "/chat/feedback",
         {
           method: "POST",

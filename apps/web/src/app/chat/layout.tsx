@@ -104,6 +104,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
         <ThemeToggle small />
         <Link
           href="/chat"
+          onClick={() => window.dispatchEvent(new CustomEvent("rsukt:new-session"))}
           className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg btn-primary text-[11px] font-semibold shadow-xs"
         >
           <MessageSquarePlus className="w-3.5 h-3.5" />
@@ -146,7 +147,10 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
               <div className="p-3">
                 <Link
                   href="/chat"
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    window.dispatchEvent(new CustomEvent("rsukt:new-session"));
+                  }}
                   className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl btn-primary font-semibold text-xs transition shadow-sm"
                 >
                   <MessageSquarePlus className="w-4 h-4" />
@@ -235,6 +239,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
           <div className="p-3">
             <Link
               href="/chat"
+              onClick={() => window.dispatchEvent(new CustomEvent("rsukt:new-session"))}
               className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl btn-primary font-semibold text-xs transition shadow-sm"
             >
               <MessageSquarePlus className="w-4 h-4" />
