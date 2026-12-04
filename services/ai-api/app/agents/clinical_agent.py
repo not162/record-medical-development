@@ -195,7 +195,27 @@ class ClinicalAgent:
         # 1c. Gaussian Process Safety Boundary Check (LCB = mu - 2.5 * sigma, threshold: -0.5)
         gp_eval = gp_safety_gate.verify_query_safety(user_query, triage_urgency="MERAH" if is_emergency else ("KUNING" if is_contra else "HIJAU"))
         if not gp_eval["is_safe"]:
-            logger.warning(f"Gaussian Process Safety Gate triggered: LCB={gp_eval['lcb']} (gate threshold: {gp_eval['safety_gate_threshold']})")
+            logger.warning(
+                "Gaussian Process Safety Gate triggered: LCB=%s (threshold: %s)",
+                gp_eval["lcb"],
+                gp_eval["safety_gate_threshold"],
+            )
+            return {
+                "content": (
+                    "⚠️ **Peringatan keselamatan**\n\n"
+                    "Saya belum dapat memastikan tingkat risiko keluhan ini dengan cukup yakin, "
+                    "jadi saya tidak akan memberi saran medis atau obat. Mohon hubungi tenaga "
+                    "kesehatan untuk penilaian langsung. Jika kondisi terasa berat atau memburuk, "
+                    "segera ke IGD atau hubungi 119.\n\n"
+                    f"---\n*{CLINICAL_DISCLAIMER}*"
+                ),
+                "evidence_context": [],
+                "citations": [],
+                "triage_department": "Perlu evaluasi klinis",
+                "scanning_deteksi_bahasa": lang_scan,
+                "safety_alert": True,
+                "model_used": "safety-gp-gate",
+            }
 
         # 2. Query Analysis
         analysis = analyze_clinical_query(user_query)
