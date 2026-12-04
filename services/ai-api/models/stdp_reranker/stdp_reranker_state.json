@@ -1,0 +1,45 @@
+{
+  "feature_names": [
+    "lex_jaccard",
+    "char_ngram_sim",
+    "dept_alignment",
+    "negation_concordance",
+    "clinical_specificity",
+    "safety_guidance_signal",
+    "drug_condition_cooccur",
+    "first_stage_prior"
+  ],
+  "weights": [
+    0.864748,
+    0.96641,
+    0.894775,
+    0.214369,
+    0.638829,
+    1.218901,
+    0.410655,
+    0.946455
+  ],
+  "bias": -1.35,
+  "updates_count": 7718,
+  "ltp_events": 7715,
+  "ltd_events": 7715,
+  "last_metrics": {
+    "val_before": {
+      "n": 45,
+      "precision_at_3": 0.2889,
+      "mrr": 0.7485,
+      "ndcg_at_3": 0.7556,
+      "pairwise_accuracy": 0.7722
+    },
+    "val_after": {
+      "n": 45,
+      "precision_at_3": 0.2889,
+      "mrr": 0.7522,
+      "ndcg_at_3": 0.7595,
+      "pairwise_accuracy": 0.8
+    },
+    "train_queries": 177,
+    "val_queries": 45
+  },
+  "last_trained_at": "2026-12-04T09:09:16.686705+00:00"
+}

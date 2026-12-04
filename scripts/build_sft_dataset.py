@@ -103,6 +103,7 @@ class Builder:
         self.excluded = Counter()
         self.exclude_notes = []
         self.matched_approved = 0
+        self.sanitized_fallbacks = 0
 
     def load(self):
         self.kb = json.loads((DS / "raw/kb_chunks.json").read_text(encoding="utf8"))
@@ -149,9 +150,15 @@ class Builder:
             text = r["text"].strip()
             sid = f"df_clinical_combined#{i}"
             if pii_hits(text):
-                self.excluded["df_clinical_combined: berisi PII (NIK/nama)"] += 1
-                self.exclude_notes.append(f"{sid} dibuang karena memuat NIK dan nama pasien.")
-                continue
+                text = re.sub(r"\bnik\s*:\s*", "", r["text_clean"].strip(), flags=re.I)
+                text = re.sub(r"\b(?:tn|ny|nn|sdr|bpk|bapak|ibu)\b(?=\s*\[sensitif)", "", text, flags=re.I)
+                text = re.sub(r"\[sensitif[^\]]*\]", "", text, flags=re.I)
+                text = re.sub(r"\s+", " ", text).strip()
+                if pii_hits(text):
+                    self.excluded["df_clinical_combined: teks asli dan text_clean masih terdeteksi PII"] += 1
+                    self.exclude_notes.append(f"{sid} dibuang karena teks tersanitasi masih memuat pola PII.")
+                    continue
+                self.sanitized_fallbacks += 1
             if norm(r["text_clean"]) in approved_triage:
                 self.matched_approved += 1
             dept = r["label"]
@@ -418,7 +425,7 @@ def write_outputs(rows, b, problems):
         L.append(f"| {d} | " + " | ".join(str(sum(1 for r in rows['fast'][s] if r['meta']['department'] == d)) for s in ("train", "val", "test")) + " |")
     L += ["", "## Sumber data", "",
           "- `datasets/raw/kb_chunks.json`: 6 potongan pedoman (bukan 36) dengan poli. Dipakai untuk tanya jawab pedoman dan sebagai rujukan jawaban kasus.",
-          f"- `datasets/raw/df_clinical_combined.csv`: {len(b.cases)} baris keluhan dengan label poli; {used_cases} dipakai.",
+          f"- `datasets/raw/df_clinical_combined.csv`: {len(b.cases)} baris keluhan dengan label poli; {used_cases} dipakai, termasuk {b.sanitized_fallbacks} baris dari `text_clean` setelah pemeriksaan PII.",
           "- `datasets/processed/graph_knowledge.jsonl`: graf hasil seed dari kode (28 simpul, 20 relasi) dari `scripts/graph_kb_export.py`.",
           f"- `datasets/raw/audited_clinical_predictions.csv`: {len(b.audit)} catatan klinis beraudit (contoh audit penalaran, audiens klinisi/admin riset, bukan pasien). Id RME yang sama di dataset approved dicatat di `source_ids`.",
           "", "## Dikecualikan", ""]

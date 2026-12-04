@@ -1,0 +1,156 @@
+{
+  "architecture": "SmallerGPT3LoopedTransformer (FP8 E4M3 + BF16)",
+  "trained_at": "2026-12-04T08:50:48.997118+00:00",
+  "device": "cpu",
+  "epochs": 10,
+  "footprint": {
+    "total_params": 220452,
+    "effective_depth_layers": 3,
+    "fp8_e4m3_params": 129024,
+    "bf16_params": 91428,
+    "fp32_size_mb": 0.841,
+    "fp8_bf16_size_mb": 0.2974,
+    "compression_ratio": 2.83
+  },
+  "dataset_counts": {
+    "train": 191,
+    "val": 22,
+    "test": 22
+  },
+  "val_before": {
+    "n": 22,
+    "lm_loss": 6.7154,
+    "ppl": 825.01,
+    "danger_acc": 0.3636,
+    "danger_macro_f1": 0.2449
+  },
+  "val_after": {
+    "n": 22,
+    "lm_loss": 5.5444,
+    "ppl": 255.79,
+    "danger_acc": 0.6364,
+    "danger_macro_f1": 0.5417
+  },
+  "test_after": {
+    "n": 22,
+    "lm_loss": 5.4951,
+    "ppl": 243.49,
+    "danger_acc": 0.7273,
+    "danger_macro_f1": 0.6118
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 9.2399,
+      "val": {
+        "n": 22,
+        "lm_loss": 5.6692,
+        "ppl": 289.81,
+        "danger_acc": 0.6818,
+        "danger_macro_f1": 0.4054
+      }
+    },
+    {
+      "epoch": 2,
+      "train_loss": 8.7283,
+      "val": {
+        "n": 22,
+        "lm_loss": 5.6306,
+        "ppl": 278.83,
+        "danger_acc": 0.3182,
+        "danger_macro_f1": 0.2414
+      }
+    },
+    {
+      "epoch": 3,
+      "train_loss": 8.6337,
+      "val": {
+        "n": 22,
+        "lm_loss": 5.5895,
+        "ppl": 267.6,
+        "danger_acc": 0.3182,
+        "danger_macro_f1": 0.2414
+      }
+    },
+    {
+      "epoch": 4,
+      "train_loss": 8.4556,
+      "val": {
+        "n": 22,
+        "lm_loss": 5.6212,
+        "ppl": 276.21,
+        "danger_acc": 0.3182,
+        "danger_macro_f1": 0.2414
+      }
+    },
+    {
+      "epoch": 5,
+      "train_loss": 8.3965,
+      "val": {
+        "n": 22,
+        "lm_loss": 5.5853,
+        "ppl": 266.47,
+        "danger_acc": 0.6818,
+        "danger_macro_f1": 0.4054
+      }
+    },
+    {
+      "epoch": 6,
+      "train_loss": 8.3247,
+      "val": {
+        "n": 22,
+        "lm_loss": 5.5958,
+        "ppl": 269.3,
+        "danger_acc": 0.3182,
+        "danger_macro_f1": 0.2414
+      }
+    },
+    {
+      "epoch": 7,
+      "train_loss": 8.1938,
+      "val": {
+        "n": 22,
+        "lm_loss": 5.6264,
+        "ppl": 277.67,
+        "danger_acc": 0.5455,
+        "danger_macro_f1": 0.5417
+      }
+    },
+    {
+      "epoch": 8,
+      "train_loss": 8.1798,
+      "val": {
+        "n": 22,
+        "lm_loss": 5.5444,
+        "ppl": 255.79,
+        "danger_acc": 0.6364,
+        "danger_macro_f1": 0.5417
+      }
+    },
+    {
+      "epoch": 9,
+      "train_loss": 7.9207,
+      "val": {
+        "n": 22,
+        "lm_loss": 5.4893,
+        "ppl": 242.09,
+        "danger_acc": 0.3182,
+        "danger_macro_f1": 0.2414
+      }
+    },
+    {
+      "epoch": 10,
+      "train_loss": 7.8465,
+      "val": {
+        "n": 22,
+        "lm_loss": 5.5151,
+        "ppl": 248.41,
+        "danger_acc": 0.6364,
+        "danger_macro_f1": 0.3889
+      }
+    }
+  ],
+  "seconds": 70.28,
+  "checkpoint_path": "C:\\Users\\user\\record-medical-development\\services\\ai-api\\models\\looped_gpt3\\looped_gpt3_sft.pt",
+  "tokenizer_path": "C:\\Users\\user\\record-medical-development\\services\\ai-api\\models\\looped_gpt3\\tokenizer.json"
+}
