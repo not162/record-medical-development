@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block title %}Asisten Kesehatan | Clinic with Agent Healthy{% endblock %}
+{% block body %}
+<div class="h-screen flex flex-col overflow-hidden">
+  <header class="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-3">
+      <a href="/" class="w-8 h-8 rounded-xl brand-grad text-white flex items-center justify-center font-bold text-xs">R</a>
+      <div>
+        <div class="font-bold text-sm leading-tight">Clinic with Agent Healthy</div>
+        <div class="text-[11px] text-slate-500">Asisten Kesehatan Pasien (Rust Native Agent)</div>
+      </div>
+    </div>
+    <nav class="hidden md:flex items-center gap-4 text-xs font-semibold">
+      <a href="/chat" class="text-blue-600">Tanya</a>
+      <a href="/chat/history" class="hover:text-blue-600">Riwayat</a>
+      <a href="/chat/tips" class="hover:text-blue-600">Tips</a>
+      <a href="/profile" class="hover:text-blue-600">Profil</a>
+      <a href="/settings" class="hover:text-blue-600">Pengaturan</a>
+    </nav>
+    <div class="flex items-center gap-2">
+      <button onclick="toggleRsuktTheme()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">Tema</button>
+      <button onclick="newChatSession()" class="btn-primary px-3 py-1.5 text-xs">Sesi Baru</button>
+      {% if is_authenticated %}
+        <button onclick="logoutUser()" class="px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-semibold">Keluar</button>
+      {% else %}
+        <a href="/login" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">Masuk</a>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if is_admin %}
+  <div class="flex-1 flex items-center justify-center p-6">
+    <div class="card-surface max-w-md w-full p-6 rounded-2xl text-center space-y-4">
+      <h2 class="text-lg font-bold text-red-600">Isolasi Privasi Pasien</h2>
+      <p class="text-xs text-slate-600 dark:text-slate-300">Akun admin ({{ username }}) tidak diizinkan memakai halaman chat pasien. Silakan gunakan Dashboard Admin.</p>
+      <a href="/admin/dashboard" class="inline-block btn-primary px-5 py-2.5 text-xs">Buka Dashboard Admin</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="flex-1 flex overflow-hidden">
+    <!-- Left Sidebar: Memories & Mode -->
+    <aside class="hidden lg:flex w-72 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex-col p-4 space-y-4 overflow-y-auto shrink-0">
+      <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs space-y-1">
+        <div class="font-bold text-blue-800 dark:text-blue-200">Status Akses</div>
+        <div>{% if is_authenticated %}Pasien Terdaftar: <strong>{{ username }}</strong>{% else %}Mode Tamu (Ephemeral){% endif %}</div>
+        <div class="text-[11px] text-slate-500">PII disamarkan otomatis (UU PDP).</div>
+      </div>
+
+      {% if is_authenticated %}
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Memori Lintas Sesi</span>
+          <button onclick="loadMemories()" class="text-[11px] text-blue-600 font-semibold">Segarkan</button>
+        </div>
+        <div id="memory-list" class="space-y-2 text-xs"></div>
+        <form onsubmit="addMemory(event)" class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <select id="mem-cat" class="field text-xs py-1.5">
+            <option value="riwayat">Riwayat Penyakit</option>
+            <option value="alergi">Alergi Obat/Makanan</option>
+            <option value="obat">Obat Rutin</option>
+            <option value="keluhan">Keluhan</option>
+          </select>
+          <input id="mem-text" type="text" placeholder="Tambah catatan medis..." class="field text-xs py-1.5" required />
+          <button type="submit" class="w-full py-1.5 rounded-lg border border-blue-600 text-blue-600 text-xs font-bold hover:bg-blue-50">Simpan Memori</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="text-xs text-slate-500 space-y-2">
+        <p>Masuk atau daftar untuk menyimpan riwayat konsultasi, memori lintas sesi, dan menggunakan <strong>Thinking Mode</strong>.</p>
+        <a href="/login" class="block text-center btn-primary py-2 text-xs">Masuk Akun Pasien</a>
+      </div>
+      {% endif %}
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+      <div id="chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 max-w-4xl w-full mx-auto">
+        <div class="card-surface p-5 rounded-2xl text-sm space-y-2">
+          <div class="font-bold text-blue-600">Halo{% if is_authenticated %}, {{ username }}{% endif %}! Saya Asisten Kesehatan AI RSUKT.</div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            Silakan ceritakan keluhan atau tanyakan seputar keamanan obat dan protokol medis. Untuk kondisi darurat (nyeri dada menjalar, sesak berat, stroke), hubungi <strong>119</strong> atau kunjungi IGD segera.
+          </p>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3 sm:p-4 shrink-0">
+        <form onsubmit="sendChat(event)" class="max-w-4xl mx-auto space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <label class="font-semibold text-slate-500">Mode:</label>
+              <select id="reasoning-mode" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent px-2.5 py-1 text-xs font-semibold">
+                {% if is_authenticated %}
+                  <option value="thinking">Thinking Mode (Mendalam)</option>
+                  <option value="fast">Fast Mode (Ringkas)</option>
+                  <option value="auto">Auto (Router + RLHF)</option>
+                {% else %}
+                  <option value="fast">Fast Mode (Tamu)</option>
+                {% endif %}
+              </select>
+            </div>
+            <span id="stream-status" class="text-[11px] text-slate-500"></span>
+          </div>
+          <div class="flex gap-2">
+            <textarea id="chat-input" rows="2" placeholder="Tuliskan keluhan Anda dengan bahasa sehari-hari..." class="field resize-none flex-1" required></textarea>
+            <button id="send-btn" type="submit" class="btn-primary px-5 text-xs sm:text-sm shrink-0">Kirim</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const IS_AUTH = {{ is_authenticated }};
+let currentSessionId = new URLSearchParams(window.location.search).get('session_id') || ('sess-' + Date.now());
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function formatSimpleMarkdown(text) {
+  return escapeHtml(text)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br/>');
+}
+
+function appendBubble(role, htmlText, msgId, meta) {
+  const wrap = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = role === 'user'
+    ? 'ml-auto max-w-2xl rounded-2xl bg-blue-600 text-white p-4 text-sm shadow-sm'
+    : 'mr-auto max-w-3xl card-surface rounded-2xl p-4 text-sm shadow-sm space-y-2';
+  div.innerHTML = `<div class="msg-body leading-relaxed">${htmlText}</div>`;
+  if (role === 'assistant') {
+    const metaDiv = document.createElement('div');
+    metaDiv.className = 'msg-meta pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500';
+    div.appendChild(metaDiv);
+    if (meta) renderMeta(metaDiv, msgId, meta);
+  }
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return div;
+}
+
+function renderMeta(el, msgId, meta) {
+  const cites = (meta.citations || []).map(c => `<span class="px-2 py-0.5 rounded bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 font-semibold">${escapeHtml(c.doc_id || c.chunk_id)}</span>`).join(' ');
+  const fbBtns = IS_AUTH && msgId ? `
+    <span class="flex items-center gap-1.5">
+      <button onclick="sendFeedback('${msgId}','LIKE')" class="px-2 py-0.5 rounded border border-emerald-300 text-emerald-700 hover:bg-emerald-50">Membantu</button>
+      <button onclick="sendFeedback('${msgId}','DISLIKE')" class="px-2 py-0.5 rounded border border-red-300 text-red-700 hover:bg-red-50">Kurang tepat</button>
+    </span>` : '';
+  el.innerHTML = `<div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-blue-600">${escapeHtml(meta.triage_department || 'Umum')}</span> ${cites}</div>${fbBtns}`;
+}
+
+async function sendChat(e) {
+  e.preventDefault();
+  const input = document.getElementById('chat-input');
+  const content = input.value.trim();
+  if (!content) return;
+  input.value = '';
+
+  appendBubble('user', escapeHtml(content));
+  const asstEl = appendBubble('assistant', '<span class="text-slate-400">Menelusuri pedoman medis...</span>');
+  const bodyEl = asstEl.querySelector('.msg-body');
+  const metaEl = asstEl.querySelector('.msg-meta');
+  const statusEl = document.getElementById('stream-status');
+  statusEl.textContent = 'Streaming SSE aktif...';
+
+  const mode = document.getElementById('reasoning-mode').value;
+  try {
+    const res = await fetch('/api/v1/chat/messages/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: currentSessionId, content, reasoning_mode: mode })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      bodyEl.innerHTML = `<span class="text-red-600">${escapeHtml(err.detail || 'Terjadi kesalahan.')}</span>`;
+      statusEl.textContent = '';
+      return;
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let acc = '';
+    let buffer = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const raw = line.slice(5).trim();
+        if (!raw) continue;
+        try {
+          const evt = JSON.parse(raw);
+          if (evt.type === 'token') {
+            acc += evt.token || '';
+            bodyEl.innerHTML = formatSimpleMarkdown(acc);
+          } else if (evt.type === 'done') {
+            renderMeta(metaEl, evt.message_id, evt);
+          }
+        } catch(_) {}
+      }
+    }
+    if (IS_AUTH) loadMemories();
+  } catch (err) {
+    bodyEl.innerHTML = `<span class="text-red-600">Gagal terhubung ke server Rust.</span>`;
+  } finally {
+    statusEl.textContent = '';
+  }
+}
+
+async function sendFeedback(msgId, fbType) {
+  const res = await fetch('/api/v1/chat/feedback', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ session_id: currentSessionId, message_id: msgId, feedback_type: fbType })
+  });
+  if (res.ok) alert('Masukan RLHF dicatat! Terima kasih.');
+}
+
+async function newChatSession() {
+  if (IS_AUTH) {
+    const res = await fetch('/api/v1/chat/sessions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Konsultasi Baru' })
+    });
+    if (res.ok) {
+      const s = await res.json();
+      currentSessionId = s.id;
+    }
+  } else {
+    currentSessionId = 'guest-' + Date.now();
+  }
+  document.getElementById('chat-messages').innerHTML = '<div class="card-surface p-4 rounded-2xl text-xs text-slate-500">Sesi baru dimulai. Silakan tulis keluhan Anda.</div>';
+}
+
+async function loadMemories() {
+  if (!IS_AUTH) return;
+  const el = document.getElementById('memory-list');
+  if (!el) return;
+  const res = await fetch('/api/v1/chat/memory');
+  if (!res.ok) return;
+  const data = await res.json();
+  el.innerHTML = (data.items || []).map(m => `
+    <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-[10px] uppercase text-cyan-600">${escapeHtml(m.category)}</span>
+        <button onclick="delMemory('${m.id}')" class="text-red-500 text-[10px]">Hapus</button>
+      </div>
+      <div class="text-[11px]">${escapeHtml(m.content)}</div>
+    </div>
+  `).join('') || '<div class="text-slate-400">Belum ada memori klinis tersimpan.</div>';
+}
+
+async function addMemory(e) {
+  e.preventDefault();
+  const res = await fetch('/api/v1/chat/memory', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      category: document.getElementById('mem-cat').value,
+      content: document.getElementById('mem-text').value,
+      is_pinned: true
+    })
+  });
+  if (res.ok) {
+    document.getElementById('mem-text').value = '';
+    loadMemories();
+  }
+}
+
+async function delMemory(id) {
+  await fetch('/api/v1/chat/memory/' + id, { method: 'DELETE' });
+  loadMemories();
+}
+
+async function logoutUser() {
+  await fetch('/api/v1/auth/logout', { method: 'POST' });
+  localStorage.removeItem('rsukt_token');
+  window.location.href = '/login';
+}
+
+(async function initSession(){
+  const sid = new URLSearchParams(window.location.search).get('session_id');
+  if (IS_AUTH && sid) {
+    const res = await fetch('/api/v1/chat/sessions/' + sid);
+    if (res.ok) {
+      const s = await res.json();
+      for (const m of (s.messages || [])) {
+        appendBubble(m.sender_role === 'user' ? 'user' : 'assistant', formatSimpleMarkdown(m.content), m.id, m);
+      }
+    }
+  }
+  loadMemories();
+})();
+</script>
+{% endblock %}

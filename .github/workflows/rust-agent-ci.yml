@@ -1,0 +1,36 @@
+name: RSUKT Rust Agent CI & Deploy
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "services/ai-api-rust/**"
+      - "docker-compose.rust.yml"
+      - ".github/workflows/rust-agent-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  rust-test-train-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/ai-api-rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/ai-api-rust
+      - name: Run Rust Workspace Tests
+        run: cargo test --workspace
+      - name: Train ClinicalBrain from Text Datasets & AI API
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: cargo run --release -p rsukt-server -- --train
+      - name: Build Release Binary
+        run: cargo build --release -p rsukt-server
+      - name: Upload Trained Model Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rsukt-rust-trained-brain
+          path: services/ai-api-rust/models/trained_clinical_brain.json

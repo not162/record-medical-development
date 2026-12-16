@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} | Clinic with Agent Healthy{% endblock %}
+{% block body %}
+<header class="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 flex items-center justify-between">
+  <div class="flex items-center gap-3">
+    <a href="/" class="w-8 h-8 rounded-xl brand-grad text-white flex items-center justify-center font-bold text-xs">R</a>
+    <span class="font-bold text-sm">{{ page_title }}</span>
+  </div>
+  <nav class="flex items-center gap-4 text-xs font-semibold">
+    <a href="/chat" class="hover:text-blue-600">Tanya</a>
+    <a href="/chat/history" class="hover:text-blue-600">Riwayat</a>
+    <a href="/chat/tips" class="hover:text-blue-600">Tips</a>
+    <a href="/profile" class="hover:text-blue-600">Profil</a>
+    <a href="/settings" class="hover:text-blue-600">Pengaturan</a>
+    <button onclick="toggleRsuktTheme()" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">Tema</button>
+  </nav>
+</header>
+
+<main class="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
+  {% if view == "history" %}
+    <div class="flex items-center justify-between">
+      <h1 class="text-xl font-extrabold">Riwayat Percakapan</h1>
+      <a href="/chat" class="btn-primary px-4 py-2 text-xs">Konsultasi Baru</a>
+    </div>
+    <div id="history-list" class="space-y-3 text-sm">Memuat riwayat...</div>
+  {% else if view == "tips" %}
+    <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-200">
+      Dihitung dengan aturan gizi Kemenkes RI &amp; WHO 2020 <strong>tanpa AI/LLM</strong>. Biodata tidak dikirim ke model AI.
+    </div>
+    <form onsubmit="calcWellness(event)" class="card-surface p-5 rounded-2xl grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+      <div><label class="font-semibold block mb-1">Aktivitas</label><select id="w-act" class="field text-xs"><option value="">Pilih...</option><option value="rendah">Rendah</option><option value="sedang">Sedang</option><option value="tinggi">Tinggi</option></select></div>
+      <div><label class="font-semibold block mb-1">Tidur (jam)</label><input id="w-sleep" type="number" step="0.5" class="field text-xs" /></div>
+      <div><label class="font-semibold block mb-1">Air putih (gelas)</label><input id="w-water" type="number" class="field text-xs" /></div>
+      <div><label class="font-semibold block mb-1">Tinggi (cm)</label><input id="w-h" type="number" class="field text-xs" /></div>
+      <div><label class="font-semibold block mb-1">Berat (kg)</label><input id="w-w" type="number" class="field text-xs" /></div>
+      <div class="flex items-end"><button type="submit" class="btn-primary w-full py-2 text-xs">Hitung Rekomendasi</button></div>
+    </form>
+    <div id="wellness-out" class="space-y-4"></div>
+  {% else if view == "profile" %}
+    <h1 class="text-xl font-extrabold">Profil Saya</h1>
+    <div id="prof-alert" class="hidden p-3 rounded-xl text-xs"></div>
+    <div id="prof-box" class="card-surface p-6 rounded-2xl space-y-4 text-xs">Memuat profil...</div>
+  {% else if view == "settings" %}
+    <h1 class="text-xl font-extrabold">Pengaturan Akun &amp; Privasi (UU PDP No. 27/2022)</h1>
+    <div class="card-surface p-5 rounded-2xl space-y-2 text-xs">
+      <div>Username: <strong>{{ username }}</strong></div>
+      <div>Peran: <strong>{{ role_label }}</strong></div>
+    </div>
+    <div class="card-surface p-5 rounded-2xl space-y-3 text-xs">
+      <label class="flex items-center gap-2"><input type="checkbox" checked class="accent-blue-600" /> Informed Consent (Pasal 20): Izinkan agen AI merujuk riwayat klinis pribadi Anda</label>
+      <label class="flex items-center gap-2"><input type="checkbox" checked class="accent-blue-600" /> Purifikasi PII Otomatis (Pasal 35): Samarkan NIK, BPJS, No. RM, dan telepon sebelum diproses</label>
+    </div>
+    <div class="p-5 rounded-2xl border border-red-300 bg-red-50/60 dark:bg-red-950/30 space-y-3 text-xs">
+      <div class="font-bold text-red-700 dark:text-red-300">Hak Penghapusan Data (UU PDP Pasal 8 &amp; 10)</div>
+      <button onclick="eraseAllData()" class="px-4 py-2 rounded-xl bg-red-600 text-white font-bold">Hapus Permanen Seluruh Riwayat Anamnesis Klinis</button>
+    </div>
+  {% else if view == "privacy" %}
+    <article class="card-surface p-6 sm:p-8 rounded-2xl space-y-4 text-sm leading-relaxed">
+      <h1 class="text-2xl font-extrabold">Kebijakan Privasi Rekam Medis &amp; Perlindungan Data Pribadi</h1>
+      <p class="text-xs text-slate-500">Pembaruan terakhir: Desember 2026 &bull; RSUKT (Clinic with Agent Healthy)</p>
+      <p>Sistem ini mematuhi <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)</strong>, Permenkes No. 24/2022 tentang Rekam Medis Elektronik, dan standar keamanan ISO/IEC 27001:2022.</p>
+      <ul class="list-disc pl-5 space-y-2 text-xs">
+        <li><strong>Purifikasi PII Otomatis:</strong> Nomor NIK (16 digit), kartu BPJS (13 digit), nomor rekam medis, nomor telepon, email, dan tanggal lahir disamarkan sebelum diteruskan ke model AI eksternal.</li>
+        <li><strong>Pemisahan Tugas Admin:</strong> Akun Administrator dan Periset diblokir di level server untuk mengakses isi percakapan pasien.</li>
+        <li><strong>Mode Tamu Ephemeral:</strong> Pertanyaan tamu tidak disimpan ke database jangka panjang.</li>
+        <li><strong>Kontak DPO:</strong> dpo@rsukt.go.id</li>
+      </ul>
+    </article>
+  {% else %}
+    <article class="card-surface p-6 sm:p-8 rounded-2xl space-y-4 text-sm leading-relaxed">
+      <h1 class="text-2xl font-extrabold">Syarat &amp; Ketentuan Konsultasi Medis Digital</h1>
+      <p>Layanan Asisten Kesehatan AI RSUKT berfungsi sebagai <strong>Clinical Decision Support System (CDSS)</strong> edukatif, bukan dokter dan bukan pengganti pemeriksaan fisik langsung.</p>
+      <ul class="list-disc pl-5 space-y-2 text-xs">
+        <li>Asisten tidak menerbitkan resep obat keras/antibiotik maupun diagnosis definitif.</li>
+        <li>Untuk keadaan darurat (nyeri dada akut, sesak napas berat, kejang, perdarahan), segera hubungi <strong>119</strong> atau datang ke IGD terdekat.</li>
+        <li>Dilarang melakukan prompt injection, penyalahgunaan akses, atau pengunggahan data palsu.</li>
+      </ul>
+    </article>
+  {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const VIEW = "{{ view }}";
+async function loadHistory() {
+  const el = document.getElementById('history-list');
+  const res = await fetch('/api/v1/chat/sessions');
+  if (!res.ok) { el.innerHTML = '<div class="text-xs text-red-600">Silakan masuk sebagai pasien untuk melihat riwayat.</div>'; return; }
+  const data = await res.json();
+  el.innerHTML = (data.items || []).map(s => `
+    <div class="card-surface p-4 rounded-2xl flex items-center justify-between gap-3">
+      <div>
+        <div class="font-bold">${s.title}</div>
+        <div class="text-xs text-slate-500">${s.message_count} pesan &bull; ${new Date(s.updated_at).toLocaleString('id-ID')}</div>
+      </div>
+      <div class="flex gap-2 text-xs">
+        <a href="/chat?session_id=${s.id}" class="btn-primary px-3 py-1.5">Buka</a>
+        <button onclick="delSess('${s.id}')" class="px-3 py-1.5 rounded-lg border border-red-300 text-red-600">Hapus</button>
+      </div>
+    </div>
+  `).join('') || '<div class="text-xs text-slate-500">Belum ada sesi percakapan tersimpan.</div>';
+}
+async function delSess(id) {
+  if (!confirm('Hapus sesi ini?')) return;
+  await fetch('/api/v1/chat/sessions/' + id, { method: 'DELETE' });
+  loadHistory();
+}
+
+async function calcWellness(e) {
+  if (e) e.preventDefault();
+  const payload = {
+    activity: document.getElementById('w-act')?.value || null,
+    sleep_hours: parseFloat(document.getElementById('w-sleep')?.value) || null,
+    water_glasses: parseInt(document.getElementById('w-water')?.value) || null,
+    height_cm: parseFloat(document.getElementById('w-h')?.value) || null,
+    weight_kg: parseFloat(document.getElementById('w-w')?.value) || null,
+  };
+  const res = await fetch('/api/v1/wellness/recommendations', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+  });
+  const el = document.getElementById('wellness-out');
+  if (!res.ok) { el.innerHTML = '<div class="text-xs text-red-600">Silakan masuk sebagai pasien terlebih dahulu.</div>'; return; }
+  const data = await res.json();
+  el.innerHTML = (data.sections || []).map(sec => `
+    <div class="card-surface p-5 rounded-2xl space-y-2">
+      <h3 class="font-bold text-sm text-blue-600">${sec.title}</h3>
+      ${sec.items.map(i => `<div class="text-xs"><strong>${i.title}:</strong> ${i.detail} <span class="text-slate-500">(${i.reason})</span></div>`).join('')}
+    </div>
+  `).join('');
+}
+
+async function loadProfile() {
+  const el = document.getElementById('prof-box');
+  const res = await fetch('/api/v1/profile');
+  if (!res.ok) { el.innerHTML = '<div class="text-red-600">Not authenticated. <a href="/login" class="underline font-bold">Masuk di sini</a></div>'; return; }
+  const p = await res.json();
+  el.innerHTML = `
+    <form onsubmit="saveProfile(event)" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="font-semibold block mb-1">Email (Terkunci)</label><input disabled value="${p.email}" class="field bg-slate-100 dark:bg-slate-900" /></div>
+        <div><label class="font-semibold block mb-1">Nama Lengkap</label><input id="p-name" value="${p.full_name || ''}" class="field" /></div>
+        <div><label class="font-semibold block mb-1">Tanggal Lahir ${p.locks.birth_date ? '(Terkunci)' : '(Isi sekali)'}</label><input id="p-dob" type="date" value="${p.birth_date || ''}" ${p.locks.birth_date ? 'disabled' : ''} class="field" /></div>
+        <div><label class="font-semibold block mb-1">Golongan Darah ${p.locks.blood_type ? '(Terkunci)' : '(Isi sekali)'}</label><input id="p-blood" value="${p.blood_type || ''}" ${p.locks.blood_type ? 'disabled' : ''} class="field" /></div>
+        <div><label class="font-semibold block mb-1">Jenis Kelamin (L/P) ${p.locks.clinical ? '(Terkunci)' : '(Isi sekali)'}</label><select id="p-gender" ${p.locks.clinical ? 'disabled' : ''} class="field"><option value="">Pilih...</option><option value="L" ${p.gender==='L'?'selected':''}>Laki-laki</option><option value="P" ${p.gender==='P'?'selected':''}>Perempuan</option></select></div>
+        <div><label class="font-semibold block mb-1">Usia Real-time</label><input disabled value="${p.age != null ? p.age + ' tahun' : '-'}" class="field bg-slate-100 dark:bg-slate-900" /></div>
+      </div>
+      <div><label class="font-semibold block mb-1">Riwayat Penyakit / Alergi Obat ${p.locks.clinical ? '(Terkunci)' : '(Isi sekali)'}</label><textarea id="p-hist" rows="3" ${p.locks.clinical ? 'disabled' : ''} class="field">${p.medical_history_summary || ''}</textarea></div>
+      <button type="submit" class="btn-primary px-5 py-2 text-xs">Simpan Perubahan</button>
+    </form>
+  `;
+}
+
+async function saveProfile(e) {
+  e.preventDefault();
+  const body = { full_name: document.getElementById('p-name').value };
+  const dob = document.getElementById('p-dob'); if (dob && !dob.disabled && dob.value) body.birth_date = dob.value;
+  const bld = document.getElementById('p-blood'); if (bld && !bld.disabled && bld.value) body.blood_type = bld.value;
+  const gen = document.getElementById('p-gender'); if (gen && !gen.disabled && gen.value) body.gender = gen.value;
+  const hist = document.getElementById('p-hist'); if (hist && !hist.disabled && hist.value) body.medical_history_summary = hist.value;
+  const res = await fetch('/api/v1/profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (res.ok) { alert('Profil disimpan!'); loadProfile(); }
+  else { const d = await res.json(); alert(d.detail || 'Gagal menyimpan.'); }
+}
+
+async function eraseAllData() {
+  if (!confirm('Hapus PERMANEN seluruh sesi konsultasi dan memori klinis Anda? Tindakan ini tidak dapat dibatalkan.')) return;
+  const res = await fetch('/api/v1/privacy/erase', { method: 'DELETE' });
+  const d = await res.json();
+  alert(d.message || 'Selesai.');
+}
+
+if (VIEW === 'history') loadHistory();
+if (VIEW === 'tips') calcWellness();
+if (VIEW === 'profile') loadProfile();
+</script>
+{% endblock %}

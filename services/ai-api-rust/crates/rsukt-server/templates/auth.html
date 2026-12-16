@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} | Clinic with Agent Healthy{% endblock %}
+{% block body %}
+<div class="min-h-screen flex flex-col items-center justify-center p-4">
+  <a href="/" class="mb-6 flex items-center gap-2.5">
+    <div class="w-9 h-9 rounded-xl brand-grad text-white flex items-center justify-center font-bold">R</div>
+    <span class="font-extrabold text-sm">RSUKT Clinic with Agent Healthy</span>
+  </a>
+
+  <div class="card-surface w-full {% if mode == "register" %}max-w-lg{% else %}max-w-md{% endif %} rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
+    {% if mode == "login" %}
+      <div>
+        <h1 class="text-xl font-extrabold">Masuk ke Clinic with Agent Healthy</h1>
+        <p class="text-xs text-slate-500 mt-1">Gunakan username atau email dan kata sandi akun Anda.</p>
+      </div>
+      <div id="auth-alert" class="hidden p-3 rounded-xl text-xs"></div>
+      <form onsubmit="submitLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Username atau email</label>
+          <input id="login-id" type="text" required class="field" autocomplete="username" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Kata sandi</label>
+          <input id="login-pw" type="password" required class="field" autocomplete="current-password" />
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <label class="flex items-center gap-2"><input id="login-rem" type="checkbox" checked class="accent-blue-600" /> Ingat saya</label>
+          <a href="/forgot-password" class="font-semibold text-blue-600 hover:underline">Lupa kata sandi?</a>
+        </div>
+        <button id="auth-btn" type="submit" class="btn-primary w-full py-2.5 text-sm">Masuk</button>
+      </form>
+      <p class="text-center text-xs text-slate-500">Belum punya akun? <a href="/register" class="font-semibold text-blue-600 hover:underline">Daftar sebagai pasien</a></p>
+    {% else if mode == "register" %}
+      <div>
+        <h1 class="text-xl font-extrabold">Daftar Akun Pasien</h1>
+        <p class="text-xs text-slate-500 mt-1">Gratis. Email, tanggal lahir, dan golongan darah terkunci setelah pendaftaran.</p>
+      </div>
+      <div id="auth-alert" class="hidden p-3 rounded-xl text-xs"></div>
+      <form onsubmit="submitRegister(event)" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Username (3–30 karakter)</label><input id="reg-user" type="text" required class="field" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Nama lengkap (opsional)</label><input id="reg-name" type="text" class="field" /></div>
+        </div>
+        <div><label class="block text-xs font-semibold mb-1">Email</label><input id="reg-email" type="email" required class="field" /></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Tanggal lahir</label><input id="reg-dob" type="date" required class="field" /></div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Golongan darah</label>
+            <select id="reg-blood" required class="field">
+              <option value="">Pilih...</option>
+              <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+              <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Kata sandi (min 8)</label><input id="reg-pw" type="password" required minlength="8" class="field" /></div>
+          <div><label class="block text-xs font-semibold mb-1">Ulangi kata sandi</label><input id="reg-pw2" type="password" required minlength="8" class="field" /></div>
+        </div>
+        <label class="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <input id="reg-agree" type="checkbox" required class="mt-0.5 accent-blue-600" />
+          <span>Saya menyetujui <a href="/terms" class="text-blue-600 underline">Syarat &amp; Ketentuan</a> serta <a href="/privacy" class="text-blue-600 underline">Kebijakan Privasi UU PDP</a>.</span>
+        </label>
+        <button id="auth-btn" type="submit" class="btn-primary w-full py-2.5 text-sm">Daftar sekarang</button>
+      </form>
+      <p class="text-center text-xs text-slate-500">Sudah punya akun? <a href="/login" class="font-semibold text-blue-600 hover:underline">Masuk</a></p>
+    {% else %}
+      <div>
+        <h1 class="text-xl font-extrabold">Lupa Kata Sandi</h1>
+        <p class="text-xs text-slate-500 mt-1">Masukkan username atau email akun Anda untuk mengatur ulang kata sandi.</p>
+      </div>
+      <div id="auth-alert" class="hidden p-3 rounded-xl text-xs"></div>
+      <form id="fp-step1" onsubmit="requestResetCode(event)" class="space-y-4">
+        <div><label class="block text-xs font-semibold mb-1">Username atau Email</label><input id="fp-id" type="text" required class="field" /></div>
+        <button type="submit" class="btn-primary w-full py-2.5 text-sm">Lanjut</button>
+      </form>
+      <form id="fp-step2" onsubmit="confirmResetPw(event)" class="hidden space-y-3">
+        <div><label class="block text-xs font-semibold mb-1">Kode Verifikasi</label><input id="fp-code" type="text" required class="field" /></div>
+        <div><label class="block text-xs font-semibold mb-1">Kata sandi baru (min 8)</label><input id="fp-pw" type="password" required minlength="8" class="field" /></div>
+        <div><label class="block text-xs font-semibold mb-1">Konfirmasi kata sandi</label><input id="fp-pw2" type="password" required minlength="8" class="field" /></div>
+        <button type="submit" class="btn-primary w-full py-2.5 text-sm">Simpan Kata Sandi Baru</button>
+      </form>
+      <p class="text-center text-xs text-slate-500"><a href="/login" class="font-semibold text-blue-600 hover:underline">Kembali ke halaman masuk</a></p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showAlert(msg, ok) {
+  const el = document.getElementById('auth-alert');
+  el.className = 'p-3 rounded-xl text-xs ' + (ok ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-red-50 border border-red-200 text-red-700');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+async function submitLogin(e) {
+  e.preventDefault();
+  const res = await fetch('/api/v1/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username_or_email: document.getElementById('login-id').value.trim(),
+      password: document.getElementById('login-pw').value,
+      remember: document.getElementById('login-rem').checked
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) return showAlert(data.detail || 'Gagal masuk.', false);
+  localStorage.setItem('rsukt_token', data.access_token);
+  const role = (data.role || '').toUpperCase();
+  window.location.href = (role === 'ADMIN' || role === 'RESEARCHER') ? '/admin/dashboard' : '/chat';
+}
+async function submitRegister(e) {
+  e.preventDefault();
+  const pw = document.getElementById('reg-pw').value;
+  if (pw !== document.getElementById('reg-pw2').value) return showAlert('Konfirmasi kata sandi tidak cocok.', false);
+  const res = await fetch('/api/v1/auth/register', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: document.getElementById('reg-user').value.trim().toLowerCase(),
+      full_name: document.getElementById('reg-name').value.trim() || null,
+      email: document.getElementById('reg-email').value.trim().toLowerCase(),
+      birth_date: document.getElementById('reg-dob').value,
+      blood_type: document.getElementById('reg-blood').value,
+      password: pw
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) return showAlert(data.detail || 'Pendaftaran gagal.', false);
+  showAlert('Pendaftaran berhasil! Mengarahkan ke halaman masuk...', true);
+  setTimeout(() => window.location.href = '/login', 1200);
+}
+async function requestResetCode(e) {
+  e.preventDefault();
+  const res = await fetch('/api/v1/auth/forgot-password', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username_or_email: document.getElementById('fp-id').value.trim() })
+  });
+  const data = await res.json();
+  if (!res.ok) return showAlert(data.detail || 'Gagal memproses permintaan.', false);
+  document.getElementById('fp-step1').classList.add('hidden');
+  document.getElementById('fp-step2').classList.remove('hidden');
+  if (data.verification_code) document.getElementById('fp-code').value = data.verification_code;
+  showAlert(data.message, true);
+}
+async function confirmResetPw(e) {
+  e.preventDefault();
+  const res = await fetch('/api/v1/auth/reset-password', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username_or_email: document.getElementById('fp-id').value.trim(),
+      token_or_code: document.getElementById('fp-code').value.trim(),
+      new_password: document.getElementById('fp-pw').value,
+      confirm_password: document.getElementById('fp-pw2').value
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) return showAlert(data.detail || 'Gagal reset kata sandi.', false);
+  showAlert('Kata sandi berhasil diperbarui! Mengarahkan ke login...', true);
+  setTimeout(() => window.location.href = '/login', 1200);
+}
+</script>
+{% endblock %}

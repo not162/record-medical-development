@@ -1,0 +1,13 @@
+[package]
+name = "rsukt-rag"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+rsukt-core = { path = "../rsukt-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+regex = { workspace = true }
+once_cell = { workspace = true }
+sha2 = { workspace = true }
+chrono = { workspace = true }

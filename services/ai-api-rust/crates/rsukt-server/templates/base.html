@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id" class="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Clinic with Agent Healthy | healthy with clinic and hospital{% endblock %}</title>
+  <meta name="description" content="Asisten Kesehatan AI RSUKT — Tanya soal kesehatan dengan bahasa sehari-hari, berbasis Rust & Agent AI klinis terverifikasi." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Agent Healthy" />
+  <link rel="manifest" href="/manifest.json" />
+  <script>
+    (function(){
+      try {
+        if (localStorage.getItem('rsukt_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch(e){}
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    :root {
+      --background: #f4f7fc;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --muted: #64748b;
+      --brand-gradient: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+    }
+    html.dark {
+      --background: #070b16;
+      --foreground: #e6ecf5;
+      --card: #101a30;
+      --card-border: #1f2c4a;
+      --muted: #8b9bb8;
+    }
+    body { background: var(--background); color: var(--foreground); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .brand-grad { background-image: var(--brand-gradient); }
+    .brand-text-grad { background-image: var(--brand-gradient); -webkit-background-clip: text; color: transparent; }
+    .card-surface { background: var(--card); border: 1px solid var(--card-border); }
+    .btn-primary { background-image: var(--brand-gradient); color: #fff; border-radius: 0.75rem; font-weight: 700; transition: opacity .15s; }
+    .btn-primary:hover { opacity: 0.92; }
+    .field { width: 100%; border-radius: 0.75rem; border: 1px solid var(--card-border); background: var(--card); padding: 0.625rem 0.875rem; font-size: 0.875rem; outline: none; }
+    .field:focus { box-shadow: 0 0 0 2px #06b6d4; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="min-h-screen antialiased selection:bg-cyan-500/20">
+  {% block body %}{% endblock %}
+  <script>
+    function toggleRsuktTheme() {
+      var isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('rsukt_theme', isDark ? 'dark' : 'light'); } catch(e){}
+      var lbl = document.getElementById('theme-toggle-label');
+      if (lbl) lbl.textContent = isDark ? 'Tema Terang' : 'Tema Gelap';
+    }
+    (function(){
+      var lbl = document.getElementById('theme-toggle-label');
+      if (lbl && document.documentElement.classList.contains('dark')) lbl.textContent = 'Tema Terang';
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
