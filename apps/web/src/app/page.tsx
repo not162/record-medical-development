@@ -12,9 +12,9 @@ import {
   Stethoscope, Bot, ShieldCheck, ArrowRight, Activity, 
   Sparkles, Lock, HeartPulse, FileCheck, CheckCircle2,
   CalendarCheck, AlertTriangle, ChevronRight, Phone,
-  Play, Pause, RotateCcw, XCircle, AlertOctagon, Volume2, VolumeX, Maximize2, Minimize2, Subtitles,
+  Play, Pause, RotateCcw,
   ThumbsUp, ThumbsDown, Bookmark, BadgeCheck,
-  Layers, ShieldAlert, Cpu
+  Layers, ShieldAlert, Cpu, Menu, X, XCircle, AlertOctagon
 } from "lucide-react";
 
 // Skenario Demo Interaktif yang meniru tampilan Chatbot Pasien (sesuai screenshot)
@@ -116,44 +116,9 @@ export default function HomePage() {
   const [displayedText, setDisplayedText] = useState<string>("");
   const [showResponse, setShowResponse] = useState<boolean>(true);
   const [userRating, setUserRating] = useState<"LIKE" | "DISLIKE" | null>(null);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
-  const [volume, setVolume] = useState<number>(80);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  const [showCaptions, setShowCaptions] = useState<boolean>(true);
-  const videoContainerRef = React.useRef<HTMLDivElement>(null);
-
+  const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
 
   const activeScenario = DEMO_SCENARIOS.find(s => s.id === selectedScenarioId) || DEMO_SCENARIOS[0];
-  // 3.4 Keyboard accessible video controls
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't trigger if user is typing in an input or textarea
-      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
-
-      if (e.code === 'Space') {
-        e.preventDefault();
-        setIsPlaying(prev => !prev);
-      } else if (e.code === 'KeyM') {
-        e.preventDefault();
-        setIsMuted(prev => !prev);
-      } else if (e.code === 'KeyF') {
-        e.preventDefault();
-        if (!document.fullscreenElement && videoContainerRef.current) {
-          videoContainerRef.current.requestFullscreen?.().catch(() => {});
-          setIsFullscreen(true);
-        } else if (document.fullscreenElement) {
-          document.exitFullscreen?.().catch(() => {});
-          setIsFullscreen(false);
-        }
-      } else if (e.code === 'KeyC') {
-        e.preventDefault();
-        setShowCaptions(prev => !prev);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
 
 
   // Efek simulasi video interaktif saat berganti skenario atau play/pause
@@ -233,37 +198,40 @@ export default function HomePage() {
             <a href="#keamanan" className="hover:text-cyan-700 transition">Privasi</a>
           </nav>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <InstallAppButton />
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="hidden sm:block">
+              <InstallAppButton />
+            </div>
             <ThemeToggle />
             {isAuthenticated ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3">
                 <span className="text-xs text-slate-600 hidden sm:inline">
                   Halo, <strong className="text-cyan-700">{user?.full_name || user?.username}</strong>
                 </span>
                 {isAdminRole(role) ? (
                   <Link
                     href="/admin/dashboard"
-                    className="px-4 py-2 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition shadow-sm flex items-center gap-1.5"
+                    className="px-3.5 py-2 sm:py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs transition shadow-sm flex items-center gap-1.5"
                   >
-                    <span>{isSuperadmin(role) ? "Ruang Kerja Admin Riset" : "Ruang Kerja Admin Operasional"}</span>
+                    <span className="hidden sm:inline">{isSuperadmin(role) ? "Ruang Kerja Admin Riset" : "Ruang Kerja Admin Operasional"}</span>
+                    <span className="sm:hidden">Admin</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 ) : (
                   <Link
                     href="/chat"
-                    className="px-4 py-2 sm:py-2.5 rounded-xl btn-primary font-semibold text-xs transition shadow-sm flex items-center gap-1.5"
+                    className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl btn-primary font-semibold text-xs transition shadow-sm flex items-center gap-1.5"
                   >
                     <PersonAvatar className="w-4 h-4" />
-                    <span>Mulai Bertanya</span>
+                    <span>Mulai</span>
                   </Link>
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <Link
                   href="/login"
-                  className="px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-cyan-700 hover:bg-slate-100 transition"
+                  className="hidden sm:inline-flex px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-cyan-700 hover:bg-slate-100 transition"
                 >
                   Masuk
                 </Link>
@@ -276,8 +244,27 @@ export default function HomePage() {
                 </Link>
               </div>
             )}
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(prev => !prev)}
+              aria-label={mobileNavOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+              className="md:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 transition"
+            >
+              {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
+        {mobileNavOpen && (
+          <nav className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1.5 text-sm font-semibold text-slate-700" aria-label="Menu mobile">
+            <a href="#tutorial-demo" onClick={() => setMobileNavOpen(false)} className="block py-2 hover:text-cyan-700">Cara Pakai</a>
+            <a href="#scope-limits" onClick={() => setMobileNavOpen(false)} className="block py-2 hover:text-cyan-700">Yang Bisa &amp; Tidak Bisa</a>
+            <a href="#layanan" onClick={() => setMobileNavOpen(false)} className="block py-2 hover:text-cyan-700">Layanan</a>
+            <a href="#keamanan" onClick={() => setMobileNavOpen(false)} className="block py-2 hover:text-cyan-700">Privasi</a>
+            {!isAuthenticated && (
+              <Link href="/login" onClick={() => setMobileNavOpen(false)} className="block py-2 text-blue-700">Masuk ke Akun</Link>
+            )}
+          </nav>
+        )}
       </header>
 
       {/* Main Hero Section */}
@@ -413,37 +400,35 @@ export default function HomePage() {
             })}
           </div>
 
-          {/* Simulated Video Player Container (Mockup Layar 1080p) */}
-          <div ref={videoContainerRef} role="region" aria-label="Pemutar Simulasi Video Demo Chatbot RSUKT" className="rounded-xl border-2 border-slate-800 bg-slate-950 text-slate-100 shadow-sm overflow-hidden aspect-video min-h-[420px] flex flex-col justify-between relative">
-            {/* Player Top Bar */}
-            <div className="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs">
+          {/* Interactive Clinical Conversation Simulator (Mobile & Desktop Responsive) */}
+          <div role="region" aria-label="Simulasi Interaktif Chatbot RSUKT" className="rounded-2xl border border-slate-700 bg-slate-950 text-slate-100 shadow-sm overflow-hidden flex flex-col justify-between">
+            {/* Simulator Top Bar */}
+            <div className="px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-rose-500"></div>
-                <div className="w-3 h-3 rounded-full bg-amber-500"></div>
-                <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
-                <span className="ml-2 font-mono text-[11px] text-slate-400 hidden sm:inline">
-                  RSUKT-AI-DEMO-SIMULATOR // 1080p 60fps
+                <div className="w-2.5 h-2.5 rounded-full bg-rose-500"></div>
+                <div className="w-2.5 h-2.5 rounded-full bg-amber-500"></div>
+                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
+                <span className="ml-1.5 font-semibold text-slate-200">
+                  Pratinjau Simulasi Chatbot RSUKT
                 </span>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-800 font-bold text-[10px]">
-                  Mode: {activeScenario.mode}
-                </span>
-              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-cyan-900 text-cyan-100 border border-cyan-700 font-bold text-[11px]">
+                Mode: {activeScenario.mode}
+              </span>
             </div>
 
-            {/* Video Screen Body (Simulasi Percakapan Chatbot) */}
-            <div className="p-5 sm:p-8 bg-slate-950 min-h-[380px] flex flex-col justify-between space-y-6">
+            {/* Simulator Body */}
+            <div className="p-4 sm:p-8 bg-slate-950 flex flex-col justify-between space-y-5">
               <div className="space-y-4">
                 {/* User Message Bubble */}
                 <div className="flex justify-end">
-                  <div className="max-w-xl bg-cyan-600 text-white p-4 rounded-2xl rounded-tr-xs text-xs sm:text-sm leading-relaxed shadow-lg">
-                    <div className="text-[10px] font-bold text-cyan-200 mb-1 flex items-center justify-between">
+                  <div className="max-w-xl bg-cyan-700 text-white p-3.5 sm:p-4 rounded-2xl rounded-tr-xs text-xs sm:text-sm leading-relaxed shadow-lg">
+                    <div className="text-[11px] font-bold text-cyan-100 mb-1 flex items-center justify-between gap-3">
                       <span>Keluhan Anda</span>
                       <span>Baru saja</span>
                     </div>
                     <p className="font-medium">
-                      {displayedText || <span className="italic text-cyan-200">Sedang mengetik keluhan...</span>}
+                      {displayedText || <span className="italic text-cyan-100">Sedang mengetik keluhan...</span>}
                       {playbackProgress < 50 && <span className="inline-block w-1.5 h-4 ml-1 bg-white animate-pulse"></span>}
                     </p>
                   </div>
@@ -452,38 +437,38 @@ export default function HomePage() {
                 {/* Assistant Response Bubble */}
                 {showResponse ? (
                   <div className="flex gap-3 items-start max-w-2xl animate-fade-in">
-                    <div className="w-9 h-9 rounded-xl bg-cyan-500 flex items-center justify-center text-white shrink-0 shadow mt-1">
-                      <PersonAvatar className="w-6 h-6" />
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-cyan-600 flex items-center justify-center text-white shrink-0 shadow mt-1">
+                      <PersonAvatar className="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
-                    <div className="bg-slate-900 border border-slate-700/80 p-5 rounded-2xl rounded-tl-xs text-xs sm:text-sm leading-relaxed text-slate-200 space-y-3.5 shadow-sm">
+                    <div className="bg-slate-900 border border-slate-700 p-4 sm:p-5 rounded-2xl rounded-tl-xs text-xs sm:text-sm leading-relaxed text-slate-100 space-y-3.5 shadow-sm min-w-0 flex-1">
                       
                       {/* Response Header */}
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
                         <div className="font-bold text-white flex items-center gap-1.5">
-                          <PersonAvatar className="w-5 h-5 text-cyan-400" />
+                          <PersonAvatar className="w-5 h-5 text-cyan-300" />
                           <span>Jawaban Asisten</span>
                         </div>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                          Departemen: {activeScenario.department}
+                        <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700 font-semibold">
+                          {activeScenario.department}
                         </span>
                       </div>
 
                       {/* Red Flag Alert if critical */}
                       {activeScenario.redFlag && (
-                        <div className="p-3.5 rounded-xl bg-rose-950/80 border-2 border-rose-500/80 text-rose-200 text-xs space-y-1.5">
-                          <div className="flex items-center gap-2 font-bold text-rose-300">
-                            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                        <div className="p-3.5 rounded-xl bg-rose-950/90 border-2 border-rose-500 text-rose-100 text-xs space-y-1.5">
+                          <div className="flex items-center gap-2 font-bold text-rose-200">
+                            <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0" />
                             <span>{activeScenario.redFlag.title}</span>
                           </div>
-                          <p className="text-[11px] text-rose-100">
+                          <p className="text-xs text-rose-100">
                             {activeScenario.redFlag.instructions}
                           </p>
                           <div className="pt-1 flex items-center gap-2">
                             <a
                               href="tel:119"
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] shadow"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow"
                             >
-                              <Phone className="w-3 h-3" />
+                              <Phone className="w-3.5 h-3.5" />
                               <span>Hubungi Call Center 119</span>
                             </a>
                           </div>
@@ -491,19 +476,19 @@ export default function HomePage() {
                       )}
 
                       {/* Analysis Body */}
-                      <p className="text-slate-300 leading-relaxed">
+                      <p className="text-slate-100 leading-relaxed">
                         {activeScenario.analysis}
                       </p>
 
                       {/* Recommendations List */}
-                      <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 space-y-1.5">
-                        <span className="text-[11px] font-bold text-cyan-400 block">
+                      <div className="bg-slate-950/70 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+                        <span className="text-xs font-bold text-cyan-300 block">
                           Yang bisa Anda lakukan sekarang:
                         </span>
-                        <ul className="space-y-1 text-slate-300 text-xs">
+                        <ul className="space-y-1.5 text-slate-200 text-xs">
                           {activeScenario.recommendations.map((rec, i) => (
                             <li key={i} className="flex items-start gap-2">
-                              <span className="text-cyan-400 font-bold">•</span>
+                              <span className="text-cyan-300 font-bold">•</span>
                               <span>{rec}</span>
                             </li>
                           ))}
@@ -511,29 +496,31 @@ export default function HomePage() {
                       </div>
 
                       {/* Citation & Evidence */}
-                      <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400 border-t border-slate-800">
-                        <div className="flex items-center gap-1 text-slate-400">
-                          <Bookmark className="w-3 h-3 text-cyan-400" />
-                          <span className="font-semibold text-slate-300">Sumber:</span>
-                          <span className="italic truncate max-w-xs">{activeScenario.citation}</span>
+                      <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-300 border-t border-slate-800">
+                        <div className="flex items-start sm:items-center gap-1.5 text-slate-300 min-w-0">
+                          <Bookmark className="w-3.5 h-3.5 text-cyan-300 shrink-0 mt-0.5 sm:mt-0" />
+                          <span className="font-semibold text-slate-200 shrink-0">Sumber:</span>
+                          <span className="italic truncate">{activeScenario.citation}</span>
                         </div>
 
                         {/* Interactive Feedback Rating */}
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-slate-400">Bantu koreksi mutu:</span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[11px] text-slate-300">Bantu koreksi:</span>
                           <button
+                            type="button"
                             onClick={() => setUserRating("LIKE")}
-                            className={`p-1 rounded transition ${
-                              userRating === "LIKE" ? "bg-emerald-600 text-white" : "hover:bg-slate-800 text-slate-400"
+                            className={`p-1.5 rounded-lg transition ${
+                              userRating === "LIKE" ? "bg-emerald-600 text-white" : "hover:bg-slate-800 text-slate-300"
                             }`}
                             title="Jawaban membantu"
                           >
                             <ThumbsUp className="w-3.5 h-3.5" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => setUserRating("DISLIKE")}
-                            className={`p-1 rounded transition ${
-                              userRating === "DISLIKE" ? "bg-rose-600 text-white" : "hover:bg-slate-800 text-slate-400"
+                            className={`p-1.5 rounded-lg transition ${
+                              userRating === "DISLIKE" ? "bg-rose-600 text-white" : "hover:bg-slate-800 text-slate-300"
                             }`}
                             title="Jawaban kurang tepat"
                           >
@@ -544,116 +531,50 @@ export default function HomePage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2 text-xs text-slate-400 italic py-6">
-                    <Cpu className="w-4 h-4 animate-spin text-cyan-400" />
+                  <div className="flex items-center gap-2 text-xs text-slate-300 italic py-6">
+                    <Cpu className="w-4 h-4 animate-spin text-cyan-300" />
                     <span>Asisten sedang menyiapkan jawaban...</span>
                   </div>
                 )}
               </div>
 
-                            {/* 3.4 WebVTT Accessible Captions Overlay */}
-              {showCaptions && (
-                <div aria-live="polite" className="w-full text-center px-4 py-1.5 bg-slate-950/80 border-t border-slate-800 text-[11px] text-cyan-200 font-medium">
-                  [Contoh] {activeScenario.category} ({activeScenario.mode}): "{displayedText || activeScenario.query}"
-                </div>
-              )}
-
-              {/* Video Player Bottom Controls */}
-              <div className="pt-4 border-t border-slate-800 space-y-2">
-                {/* Scrubber Progress Bar */}
+              {/* Clean Functional Controls (No Fake Video Controls) */}
+              <div className="pt-4 border-t border-slate-800 space-y-3">
                 <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
                   <div
-                    className="bg-cyan-500 h-full transition-all duration-300"
+                    className="bg-cyan-400 h-full transition-all duration-300"
                     style={{ width: `${playbackProgress}%` }}
                   ></div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-                  <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
+                  <div className="flex items-center gap-2">
                     <button
+                      type="button"
                       onClick={() => setIsPlaying(!isPlaying)}
-                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white transition flex items-center gap-1 font-bold text-xs"
+                      className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white transition flex items-center gap-1.5 font-bold text-xs"
                     >
                       {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                       <span>{isPlaying ? "Jeda" : "Putar"}</span>
                     </button>
                     <button
+                      type="button"
                       onClick={handleRestartDemo}
-                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition flex items-center gap-1 text-xs"
+                      className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 transition flex items-center gap-1.5 text-xs font-semibold"
                       title="Ulangi contoh"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>Ulangi</span>
                     </button>
-                    <span className="text-[11px] font-mono text-slate-500 hidden sm:inline">
-                      {playbackProgress === 100 ? "00:24 / 00:24" : "00:11 / 00:24"}
-                    </span>
-
-                    {/* Mute / Volume Control */}
-                    <div className="flex items-center gap-1.5 ml-2">
-                      <button
-                        type="button"
-                        onClick={() => setIsMuted(!isMuted)}
-                        aria-label={isMuted ? "Aktifkan suara video (M)" : "Bisukan suara video (M)"}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
-                        title="Bisukan / Aktifkan Suara (Tekan M)"
-                      >
-                        {isMuted ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5 text-cyan-400" />}
-                      </button>
-                      <input
-                        type="range"
-                        min="0"
-                        max="100"
-                        value={isMuted ? 0 : volume}
-                        onChange={(e) => {
-                          setVolume(Number(e.target.value));
-                          if (isMuted) setIsMuted(false);
-                        }}
-                        aria-label="Pengatur volume video demo"
-                        className="w-16 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-cyan-500 hidden sm:inline-block"
-                      />
-                    </div>
-
-                    {/* Captions Toggle */}
-                    <button
-                      type="button"
-                      onClick={() => setShowCaptions(!showCaptions)}
-                      aria-label="Tampilkan atau sembunyikan teks terjemahan/takarir (C)"
-                      className={`p-1.5 rounded-lg transition ${showCaptions ? "bg-cyan-950 text-cyan-400 border border-cyan-800" : "bg-slate-800 text-slate-400"}`}
-                      title="Teks / Subtitel (Tekan C)"
-                    >
-                      <Subtitles className="w-3.5 h-3.5" />
-                    </button>
-
-                    {/* Fullscreen Toggle */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!document.fullscreenElement && videoContainerRef.current) {
-                          videoContainerRef.current.requestFullscreen?.().catch(() => {});
-                          setIsFullscreen(true);
-                        } else if (document.fullscreenElement) {
-                          document.exitFullscreen?.().catch(() => {});
-                          setIsFullscreen(false);
-                        }
-                      }}
-                      aria-label="Layar penuh (F)"
-                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition hidden sm:inline-block"
-                      title="Layar Penuh (Tekan F)"
-                    >
-                      {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-                    </button>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href="/chat"
-                      className="px-4 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs flex items-center gap-1.5 transition shadow"
-                    >
-                      <span>Coba Langsung</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
+                  <Link
+                    href="/chat"
+                    className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs flex items-center gap-1.5 transition shadow"
+                  >
+                    <span>Coba Langsung</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
             </div>
@@ -881,7 +802,7 @@ export default function HomePage() {
                     <div className={`w-12 h-12 rounded-2xl ${card.color} flex items-center justify-center text-white shadow-md shadow-slate-300 group-hover:scale-105 transition-transform`}>
                       <card.icon className="w-6 h-6" />
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 shadow-2xs">
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 shadow-2xs">
                       {card.badge}
                     </span>
                   </div>
@@ -889,7 +810,7 @@ export default function HomePage() {
                     <h3 className="font-bold text-base text-slate-900 group-hover:text-cyan-800 transition">
                       {card.title}
                     </h3>
-                    <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed">
                       {card.desc}
                     </p>
                   </div>
@@ -902,28 +823,28 @@ export default function HomePage() {
 
       {/* Security & UU PDP Compliance Callout */}
       <section id="keamanan" className="py-16 bg-white border-t border-slate-200 px-4 sm:px-6">
-        <div className="max-w-5xl mx-auto rounded-xl bg-cyan-900 text-white p-8 sm:p-12 shadow-sm relative overflow-hidden">
+        <div className="max-w-5xl mx-auto rounded-xl bg-cyan-900 text-white p-6 sm:p-12 shadow-sm relative overflow-hidden">
           <div className="max-w-2xl space-y-5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-semibold border border-cyan-400/30">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-200 text-xs font-semibold border border-cyan-400/30">
               <Lock className="w-3.5 h-3.5" />
               <span>Perlindungan Data Kesehatan</span>
             </div>
             <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
               Data Kesehatan Anda Dijaga Kerahasiaannya
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-slate-200 leading-relaxed">
               Setiap data yang Anda kirim dilindungi dan data pribadi Anda disamarkan. Anda juga berhak meminta data Anda dihapus, sesuai UU Perlindungan Data Pribadi (UU No. 27/2022). Admin tidak diizinkan membuka percakapan pribadi Anda.
             </p>
             <div className="pt-2 flex flex-wrap gap-3">
               <Link
                 href="/register"
-                className="px-6 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition shadow-md"
+                className="px-6 py-3 min-h-[44px] inline-flex items-center justify-center rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs sm:text-sm transition shadow-md"
               >
                 Buat Akun
               </Link>
               <Link
                 href="/chat"
-                className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition"
+                className="px-6 py-3 min-h-[44px] inline-flex items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/25 transition"
               >
                 Coba Sekarang
               </Link>
@@ -933,28 +854,28 @@ export default function HomePage() {
       </section>
 
       {/* Disclaimer & Footer */}
-      <footer className="bg-slate-900 text-slate-400 text-xs py-12 px-4 sm:px-6 border-t border-slate-800">
+      <footer className="bg-slate-900 text-slate-300 text-xs py-12 px-4 sm:px-6 border-t border-slate-800">
         <div className="max-w-7xl mx-auto space-y-8">
           {/* Medical Emergency Disclaimer Alert */}
-          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200/90 flex flex-col sm:flex-row items-start sm:items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
-            <div className="text-[11px] leading-relaxed">
+          <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-100 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5 sm:mt-0" />
+            <div className="text-xs leading-relaxed">
               <strong>PENTING:</strong> Asisten ini hanya memberi informasi dan saran awal. Asisten ini <strong>bukan pengganti pemeriksaan atau diagnosis dari dokter</strong>. Jika Anda atau keluarga mengalami keadaan darurat (sulit bernapas, nyeri dada, pingsan, kejang), segera hubungi <strong>119</strong> atau datang ke rumah sakit terdekat.
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-800 text-[11px]">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-800 text-xs text-center sm:text-left">
             <div>
-              © 2026 Rumah Sakit Umum & Klinik Terpadu (RSUKT) — <span className="text-cyan-400 font-medium">healthy with clinic and hospital</span>. Hak Cipta Dilindungi Undang-Undang.
+              © 2026 Rumah Sakit Umum & Klinik Terpadu (RSUKT) — <span className="text-cyan-300 font-medium">healthy with clinic and hospital</span>. Hak Cipta Dilindungi Undang-Undang.
             </div>
-            <div className="flex items-center gap-4 text-slate-400">
-              <Link href="/login" className="hover:text-white transition">Masuk Akun</Link>
-              <Link href="/register" className="hover:text-white transition">Daftar</Link>
-              <Link href="/chat" className="hover:text-white transition">Tanya Asisten</Link>
-                            <Link href="/privacy" className="hover:text-white transition">Kebijakan Privasi</Link>
-              <Link href="/terms" className="hover:text-white transition">Syarat & Ketentuan</Link>
-              <span className="text-slate-600">|</span>
-              <span className="text-emerald-400 font-medium">Sistem Terverifikasi ISO 27001</span>
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2 text-slate-300">
+              <Link href="/login" className="py-1 hover:text-white transition">Masuk Akun</Link>
+              <Link href="/register" className="py-1 hover:text-white transition">Daftar</Link>
+              <Link href="/chat" className="py-1 hover:text-white transition">Tanya Asisten</Link>
+              <Link href="/privacy" className="py-1 hover:text-white transition">Kebijakan Privasi</Link>
+              <Link href="/terms" className="py-1 hover:text-white transition">Syarat & Ketentuan</Link>
+              <span className="hidden sm:inline text-slate-500">|</span>
+              <span className="text-emerald-300 font-medium py-1">Sistem Terverifikasi ISO 27001</span>
             </div>
           </div>
         </div>

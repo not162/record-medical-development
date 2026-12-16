@@ -1,65 +1,81 @@
 {% extends "base.html" %}
 {% block title %}{{ page_title }} | Clinic with Agent Healthy{% endblock %}
 {% block body %}
-<header class="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 flex items-center justify-between">
-  <div class="flex items-center gap-3">
-    <a href="/" class="w-8 h-8 rounded-xl brand-grad text-white flex items-center justify-center font-bold text-xs">R</a>
-    <span class="font-bold text-sm">{{ page_title }}</span>
+<header class="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur px-4">
+  <div class="max-w-4xl mx-auto h-14 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="/" class="w-8 h-8 rounded-xl brand-grad text-white flex items-center justify-center font-bold text-xs shrink-0">R</a>
+      <span class="font-bold text-sm truncate">{{ page_title }}</span>
+    </div>
+    <nav class="hidden md:flex items-center gap-4 text-xs font-semibold">
+      <a href="/chat" class="hover:text-blue-700 dark:hover:text-cyan-300">Tanya</a>
+      <a href="/chat/history" class="hover:text-blue-700 dark:hover:text-cyan-300">Riwayat</a>
+      <a href="/chat/tips" class="hover:text-blue-700 dark:hover:text-cyan-300">Tips</a>
+      <a href="/profile" class="hover:text-blue-700 dark:hover:text-cyan-300">Profil</a>
+      <a href="/settings" class="hover:text-blue-700 dark:hover:text-cyan-300">Pengaturan</a>
+    </nav>
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="toggleRsuktTheme()" class="px-3 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold">
+        <span id="theme-toggle-label">Gelap</span>
+      </button>
+      <button onclick="document.getElementById('portal-mobile-nav').classList.toggle('hidden')" aria-label="Menu portal" class="md:hidden min-h-[38px] min-w-[38px] rounded-lg border border-slate-300 dark:border-slate-700 flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
   </div>
-  <nav class="flex items-center gap-4 text-xs font-semibold">
-    <a href="/chat" class="hover:text-blue-600">Tanya</a>
-    <a href="/chat/history" class="hover:text-blue-600">Riwayat</a>
-    <a href="/chat/tips" class="hover:text-blue-600">Tips</a>
-    <a href="/profile" class="hover:text-blue-600">Profil</a>
-    <a href="/settings" class="hover:text-blue-600">Pengaturan</a>
-    <button onclick="toggleRsuktTheme()" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">Tema</button>
+  <nav id="portal-mobile-nav" class="hidden md:hidden max-w-4xl mx-auto pb-3 grid grid-cols-3 gap-2 text-xs font-semibold">
+    <a href="/chat" class="p-2 rounded-lg card-surface text-center">Tanya</a>
+    <a href="/chat/history" class="p-2 rounded-lg card-surface text-center">Riwayat</a>
+    <a href="/chat/tips" class="p-2 rounded-lg card-surface text-center">Tips</a>
+    <a href="/profile" class="p-2 rounded-lg card-surface text-center">Profil</a>
+    <a href="/settings" class="p-2 rounded-lg card-surface text-center col-span-2">Pengaturan &amp; Privasi</a>
   </nav>
 </header>
 
 <main class="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
   {% if view == "history" %}
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-xl font-extrabold">Riwayat Percakapan</h1>
-      <a href="/chat" class="btn-primary px-4 py-2 text-xs">Konsultasi Baru</a>
+      <a href="/chat" class="btn-primary px-4 text-xs">Konsultasi Baru</a>
     </div>
     <div id="history-list" class="space-y-3 text-sm">Memuat riwayat...</div>
   {% else if view == "tips" %}
-    <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-200">
+    <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-700 text-xs text-emerald-900 dark:text-emerald-100">
       Dihitung dengan aturan gizi Kemenkes RI &amp; WHO 2020 <strong>tanpa AI/LLM</strong>. Biodata tidak dikirim ke model AI.
     </div>
-    <form onsubmit="calcWellness(event)" class="card-surface p-5 rounded-2xl grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+    <form onsubmit="calcWellness(event)" class="card-surface p-4 sm:p-5 rounded-2xl grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
       <div><label class="font-semibold block mb-1">Aktivitas</label><select id="w-act" class="field text-xs"><option value="">Pilih...</option><option value="rendah">Rendah</option><option value="sedang">Sedang</option><option value="tinggi">Tinggi</option></select></div>
       <div><label class="font-semibold block mb-1">Tidur (jam)</label><input id="w-sleep" type="number" step="0.5" class="field text-xs" /></div>
       <div><label class="font-semibold block mb-1">Air putih (gelas)</label><input id="w-water" type="number" class="field text-xs" /></div>
       <div><label class="font-semibold block mb-1">Tinggi (cm)</label><input id="w-h" type="number" class="field text-xs" /></div>
       <div><label class="font-semibold block mb-1">Berat (kg)</label><input id="w-w" type="number" class="field text-xs" /></div>
-      <div class="flex items-end"><button type="submit" class="btn-primary w-full py-2 text-xs">Hitung Rekomendasi</button></div>
+      <div class="flex items-end"><button type="submit" class="btn-primary w-full text-xs">Hitung Rekomendasi</button></div>
     </form>
     <div id="wellness-out" class="space-y-4"></div>
   {% else if view == "profile" %}
     <h1 class="text-xl font-extrabold">Profil Saya</h1>
     <div id="prof-alert" class="hidden p-3 rounded-xl text-xs"></div>
-    <div id="prof-box" class="card-surface p-6 rounded-2xl space-y-4 text-xs">Memuat profil...</div>
+    <div id="prof-box" class="card-surface p-4 sm:p-6 rounded-2xl space-y-4 text-xs">Memuat profil...</div>
   {% else if view == "settings" %}
     <h1 class="text-xl font-extrabold">Pengaturan Akun &amp; Privasi (UU PDP No. 27/2022)</h1>
-    <div class="card-surface p-5 rounded-2xl space-y-2 text-xs">
+    <div class="card-surface p-5 rounded-2xl space-y-2 text-xs sm:text-sm">
       <div>Username: <strong>{{ username }}</strong></div>
       <div>Peran: <strong>{{ role_label }}</strong></div>
     </div>
-    <div class="card-surface p-5 rounded-2xl space-y-3 text-xs">
-      <label class="flex items-center gap-2"><input type="checkbox" checked class="accent-blue-600" /> Informed Consent (Pasal 20): Izinkan agen AI merujuk riwayat klinis pribadi Anda</label>
-      <label class="flex items-center gap-2"><input type="checkbox" checked class="accent-blue-600" /> Purifikasi PII Otomatis (Pasal 35): Samarkan NIK, BPJS, No. RM, dan telepon sebelum diproses</label>
+    <div class="card-surface p-5 rounded-2xl space-y-3 text-xs sm:text-sm">
+      <label class="flex items-start gap-2.5"><input type="checkbox" checked class="mt-1 accent-blue-600" /> <span>Informed Consent (Pasal 20): Izinkan agen AI merujuk riwayat klinis pribadi Anda</span></label>
+      <label class="flex items-start gap-2.5"><input type="checkbox" checked class="mt-1 accent-blue-600" /> <span>Purifikasi PII Otomatis (Pasal 35): Samarkan NIK, BPJS, No. RM, dan telepon sebelum diproses</span></label>
     </div>
-    <div class="p-5 rounded-2xl border border-red-300 bg-red-50/60 dark:bg-red-950/30 space-y-3 text-xs">
-      <div class="font-bold text-red-700 dark:text-red-300">Hak Penghapusan Data (UU PDP Pasal 8 &amp; 10)</div>
-      <button onclick="eraseAllData()" class="px-4 py-2 rounded-xl bg-red-600 text-white font-bold">Hapus Permanen Seluruh Riwayat Anamnesis Klinis</button>
+    <div class="p-5 rounded-2xl border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 space-y-3 text-xs sm:text-sm">
+      <div class="font-bold text-red-800 dark:text-red-200">Hak Penghapusan Data (UU PDP Pasal 8 &amp; 10)</div>
+      <button onclick="eraseAllData()" class="px-4 min-h-[42px] rounded-xl bg-red-700 text-white font-bold text-xs">Hapus Permanen Seluruh Riwayat Anamnesis Klinis</button>
     </div>
   {% else if view == "privacy" %}
-    <article class="card-surface p-6 sm:p-8 rounded-2xl space-y-4 text-sm leading-relaxed">
-      <h1 class="text-2xl font-extrabold">Kebijakan Privasi Rekam Medis &amp; Perlindungan Data Pribadi</h1>
-      <p class="text-xs text-slate-500">Pembaruan terakhir: Desember 2026 &bull; RSUKT (Clinic with Agent Healthy)</p>
+    <article class="card-surface p-5 sm:p-8 rounded-2xl space-y-4 text-sm leading-relaxed">
+      <h1 class="text-xl sm:text-2xl font-extrabold">Kebijakan Privasi Rekam Medis &amp; Perlindungan Data Pribadi</h1>
+      <p class="text-xs text-muted">Pembaruan terakhir: Desember 2026 &bull; RSUKT (Clinic with Agent Healthy)</p>
       <p>Sistem ini mematuhi <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)</strong>, Permenkes No. 24/2022 tentang Rekam Medis Elektronik, dan standar keamanan ISO/IEC 27001:2022.</p>
-      <ul class="list-disc pl-5 space-y-2 text-xs">
+      <ul class="list-disc pl-5 space-y-2 text-xs sm:text-sm">
         <li><strong>Purifikasi PII Otomatis:</strong> Nomor NIK (16 digit), kartu BPJS (13 digit), nomor rekam medis, nomor telepon, email, dan tanggal lahir disamarkan sebelum diteruskan ke model AI eksternal.</li>
         <li><strong>Pemisahan Tugas Admin:</strong> Akun Administrator dan Periset diblokir di level server untuk mengakses isi percakapan pasien.</li>
         <li><strong>Mode Tamu Ephemeral:</strong> Pertanyaan tamu tidak disimpan ke database jangka panjang.</li>
@@ -67,10 +83,10 @@
       </ul>
     </article>
   {% else %}
-    <article class="card-surface p-6 sm:p-8 rounded-2xl space-y-4 text-sm leading-relaxed">
-      <h1 class="text-2xl font-extrabold">Syarat &amp; Ketentuan Konsultasi Medis Digital</h1>
+    <article class="card-surface p-5 sm:p-8 rounded-2xl space-y-4 text-sm leading-relaxed">
+      <h1 class="text-xl sm:text-2xl font-extrabold">Syarat &amp; Ketentuan Konsultasi Medis Digital</h1>
       <p>Layanan Asisten Kesehatan AI RSUKT berfungsi sebagai <strong>Clinical Decision Support System (CDSS)</strong> edukatif, bukan dokter dan bukan pengganti pemeriksaan fisik langsung.</p>
-      <ul class="list-disc pl-5 space-y-2 text-xs">
+      <ul class="list-disc pl-5 space-y-2 text-xs sm:text-sm">
         <li>Asisten tidak menerbitkan resep obat keras/antibiotik maupun diagnosis definitif.</li>
         <li>Untuk keadaan darurat (nyeri dada akut, sesak napas berat, kejang, perdarahan), segera hubungi <strong>119</strong> atau datang ke IGD terdekat.</li>
         <li>Dilarang melakukan prompt injection, penyalahgunaan akses, atau pengunggahan data palsu.</li>
@@ -86,20 +102,20 @@ const VIEW = "{{ view }}";
 async function loadHistory() {
   const el = document.getElementById('history-list');
   const res = await fetch('/api/v1/chat/sessions');
-  if (!res.ok) { el.innerHTML = '<div class="text-xs text-red-600">Silakan masuk sebagai pasien untuk melihat riwayat.</div>'; return; }
+  if (!res.ok) { el.innerHTML = '<div class="text-xs text-red-700 dark:text-red-300">Silakan masuk sebagai pasien untuk melihat riwayat. <a href="/login" class="underline font-bold">Masuk</a></div>'; return; }
   const data = await res.json();
   el.innerHTML = (data.items || []).map(s => `
-    <div class="card-surface p-4 rounded-2xl flex items-center justify-between gap-3">
-      <div>
-        <div class="font-bold">${s.title}</div>
-        <div class="text-xs text-slate-500">${s.message_count} pesan &bull; ${new Date(s.updated_at).toLocaleString('id-ID')}</div>
+    <div class="card-surface p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="font-bold truncate">${s.title}</div>
+        <div class="text-xs text-muted">${s.message_count} pesan &bull; ${new Date(s.updated_at).toLocaleString('id-ID')}</div>
       </div>
-      <div class="flex gap-2 text-xs">
-        <a href="/chat?session_id=${s.id}" class="btn-primary px-3 py-1.5">Buka</a>
-        <button onclick="delSess('${s.id}')" class="px-3 py-1.5 rounded-lg border border-red-300 text-red-600">Hapus</button>
+      <div class="flex gap-2 text-xs shrink-0">
+        <a href="/chat?session_id=${s.id}" class="btn-primary px-3.5">Buka</a>
+        <button onclick="delSess('${s.id}')" class="px-3.5 min-h-[40px] rounded-xl border border-red-400 text-red-700 dark:text-red-300 font-semibold">Hapus</button>
       </div>
     </div>
-  `).join('') || '<div class="text-xs text-slate-500">Belum ada sesi percakapan tersimpan.</div>';
+  `).join('') || '<div class="text-xs text-muted">Belum ada sesi percakapan tersimpan.</div>';
 }
 async function delSess(id) {
   if (!confirm('Hapus sesi ini?')) return;
@@ -120,12 +136,12 @@ async function calcWellness(e) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
   });
   const el = document.getElementById('wellness-out');
-  if (!res.ok) { el.innerHTML = '<div class="text-xs text-red-600">Silakan masuk sebagai pasien terlebih dahulu.</div>'; return; }
+  if (!res.ok) { el.innerHTML = '<div class="text-xs text-red-700 dark:text-red-300">Silakan masuk sebagai pasien terlebih dahulu.</div>'; return; }
   const data = await res.json();
   el.innerHTML = (data.sections || []).map(sec => `
     <div class="card-surface p-5 rounded-2xl space-y-2">
-      <h3 class="font-bold text-sm text-blue-600">${sec.title}</h3>
-      ${sec.items.map(i => `<div class="text-xs"><strong>${i.title}:</strong> ${i.detail} <span class="text-slate-500">(${i.reason})</span></div>`).join('')}
+      <h3 class="font-bold text-sm text-blue-700 dark:text-cyan-300">${sec.title}</h3>
+      ${sec.items.map(i => `<div class="text-xs sm:text-sm"><strong>${i.title}:</strong> ${i.detail} <span class="text-muted">(${i.reason})</span></div>`).join('')}
     </div>
   `).join('');
 }
@@ -133,20 +149,20 @@ async function calcWellness(e) {
 async function loadProfile() {
   const el = document.getElementById('prof-box');
   const res = await fetch('/api/v1/profile');
-  if (!res.ok) { el.innerHTML = '<div class="text-red-600">Not authenticated. <a href="/login" class="underline font-bold">Masuk di sini</a></div>'; return; }
+  if (!res.ok) { el.innerHTML = '<div class="text-red-700 dark:text-red-300">Silakan masuk terlebih dahulu. <a href="/login" class="underline font-bold">Masuk di sini</a></div>'; return; }
   const p = await res.json();
   el.innerHTML = `
     <form onsubmit="saveProfile(event)" class="space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div><label class="font-semibold block mb-1">Email (Terkunci)</label><input disabled value="${p.email}" class="field bg-slate-100 dark:bg-slate-900" /></div>
+        <div><label class="font-semibold block mb-1">Email (Terkunci)</label><input disabled value="${p.email}" class="field opacity-80" /></div>
         <div><label class="font-semibold block mb-1">Nama Lengkap</label><input id="p-name" value="${p.full_name || ''}" class="field" /></div>
         <div><label class="font-semibold block mb-1">Tanggal Lahir ${p.locks.birth_date ? '(Terkunci)' : '(Isi sekali)'}</label><input id="p-dob" type="date" value="${p.birth_date || ''}" ${p.locks.birth_date ? 'disabled' : ''} class="field" /></div>
         <div><label class="font-semibold block mb-1">Golongan Darah ${p.locks.blood_type ? '(Terkunci)' : '(Isi sekali)'}</label><input id="p-blood" value="${p.blood_type || ''}" ${p.locks.blood_type ? 'disabled' : ''} class="field" /></div>
         <div><label class="font-semibold block mb-1">Jenis Kelamin (L/P) ${p.locks.clinical ? '(Terkunci)' : '(Isi sekali)'}</label><select id="p-gender" ${p.locks.clinical ? 'disabled' : ''} class="field"><option value="">Pilih...</option><option value="L" ${p.gender==='L'?'selected':''}>Laki-laki</option><option value="P" ${p.gender==='P'?'selected':''}>Perempuan</option></select></div>
-        <div><label class="font-semibold block mb-1">Usia Real-time</label><input disabled value="${p.age != null ? p.age + ' tahun' : '-'}" class="field bg-slate-100 dark:bg-slate-900" /></div>
+        <div><label class="font-semibold block mb-1">Usia Real-time</label><input disabled value="${p.age != null ? p.age + ' tahun' : '-'}" class="field opacity-80" /></div>
       </div>
       <div><label class="font-semibold block mb-1">Riwayat Penyakit / Alergi Obat ${p.locks.clinical ? '(Terkunci)' : '(Isi sekali)'}</label><textarea id="p-hist" rows="3" ${p.locks.clinical ? 'disabled' : ''} class="field">${p.medical_history_summary || ''}</textarea></div>
-      <button type="submit" class="btn-primary px-5 py-2 text-xs">Simpan Perubahan</button>
+      <button type="submit" class="btn-primary px-5 text-xs">Simpan Perubahan</button>
     </form>
   `;
 }

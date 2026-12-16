@@ -60,7 +60,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 relative flex-col lg:flex-row">
+    <div className="flex h-dvh overflow-hidden bg-slate-50 relative flex-col lg:flex-row">
       {isLoading && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-50 text-slate-700">
           <div className="flex flex-col items-center gap-3">
@@ -188,12 +188,12 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
             {/* Drawer footer */}
             <div className="p-3 border-t border-slate-200 space-y-2 bg-slate-50/70">
               {/* Compliance Trust Bar */}
-              <div className="p-2 rounded-xl bg-white border border-slate-200 text-[9px] text-slate-600 flex items-center justify-between shadow-2xs">
-                <span className="font-semibold text-slate-700 flex items-center gap-1">
-                  <Shield className="w-3 h-3 text-cyan-600" />
+              <div className="p-2 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-700 flex items-center justify-between shadow-2xs">
+                <span className="font-semibold text-slate-800 flex items-center gap-1">
+                  <Shield className="w-3.5 h-3.5 text-cyan-600" />
                   Data Anda Terlindungi
                 </span>
-                <span className="text-[8px] bg-cyan-50 px-1.5 py-0.5 rounded border border-cyan-200 text-cyan-800 font-mono font-medium">
+                <span className="text-[11px] bg-cyan-50 px-1.5 py-0.5 rounded border border-cyan-200 text-cyan-800 font-mono font-medium">
                   Aman
                 </span>
               </div>
@@ -205,13 +205,13 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
                   </div>
                   <div className="truncate">
                     <p className="text-xs font-semibold text-slate-800 truncate">{user?.username}</p>
-                    <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
+                    <p className="text-[11px] text-slate-600 truncate">{user?.email}</p>
                   </div>
                 </div>
                 <button
                   onClick={logout}
                   title="Keluar"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                  className="p-2 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
@@ -231,7 +231,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
             </div>
             <div>
               <h2 className="font-bold text-sm tracking-tight text-slate-900">Clinic with Agent Healthy</h2>
-              <span className="text-[10px] text-cyan-700 font-semibold">Asisten Kesehatan Pasien</span>
+              <span className="text-[11px] text-cyan-700 font-semibold">Asisten Kesehatan Pasien</span>
             </div>
           </div>
 
@@ -256,14 +256,14 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition ${
+                  className={`flex items-center justify-between px-3 py-2 min-h-[40px] rounded-xl text-xs font-medium transition ${
                     isActive
                       ? "bg-cyan-50 text-cyan-800 border border-cyan-200 shadow-sm font-semibold"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                      : "text-slate-700 hover:text-slate-900 hover:bg-slate-100"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <Icon className={`w-4 h-4 ${isActive ? "text-cyan-700" : "text-slate-400"}`} />
+                    <Icon className={`w-4 h-4 ${isActive ? "text-cyan-700" : "text-slate-500"}`} />
                     <span>{item.label}</span>
                   </div>
                   {isActive && <ChevronRight className="w-3.5 h-3.5 text-cyan-600" />}
@@ -276,18 +276,18 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
         {/* Footer Sidebar: User info & Safety alert */}
         <div className="p-3 border-t border-slate-200 space-y-3 bg-slate-50/50">
           {/* Compliance Trust Bar */}
-          <div className="p-2 rounded-xl bg-slate-100 border border-slate-200/80 text-[9px] text-slate-600 flex items-center justify-between shadow-2xs">
-            <span className="font-semibold text-slate-700 flex items-center gap-1">
-              <Shield className="w-3 h-3 text-cyan-600" />
+          <div className="p-2 rounded-xl bg-slate-100 border border-slate-200/80 text-[11px] text-slate-700 flex items-center justify-between shadow-2xs">
+            <span className="font-semibold text-slate-800 flex items-center gap-1">
+              <Shield className="w-3.5 h-3.5 text-cyan-600" />
               Data Anda Terlindungi
             </span>
-            <span className="text-[8px] bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-500 font-mono font-medium">
+            <span className="text-[11px] bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-700 font-mono font-medium">
               Aman
             </span>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-800 leading-relaxed flex items-start gap-2 shadow-xs">
-            <ShieldAlert className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed flex items-start gap-2 shadow-xs">
+            <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <span>Chatbot bersifat edukatif & tidak meresepkan obat. Gawat darurat? Segera hubungi IGD 119.</span>
           </div>
 
@@ -298,7 +298,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
               </div>
               <div className="truncate">
                 <p className="text-xs font-semibold text-slate-800 truncate">{user?.username}</p>
-                <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
+                <p className="text-[11px] text-slate-600 truncate">{user?.email}</p>
               </div>
             </div>
 
@@ -306,7 +306,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
             <button
               onClick={logout}
               title="Keluar (Logout)"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0"
+              className="p-2 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition shrink-0"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -315,12 +315,12 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col min-w-0 w-full overflow-hidden bg-slate-50 pb-16 lg:pb-0">
+      <main className="flex-1 flex flex-col min-w-0 w-full overflow-hidden bg-slate-50 pb-20 lg:pb-0">
         {canShowChat ? children : null}
       </main>
 
       {/* Mobile Bottom Navigation Bar (PWA / MWA standard) */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex items-center justify-around py-2 px-1 z-40 shadow-lg">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex items-center justify-around pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 z-40 shadow-lg">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
@@ -328,12 +328,12 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-medium transition ${
-                isActive ? "text-cyan-700 font-bold" : "text-slate-500 hover:text-slate-800"
+              className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] px-3 py-1 rounded-xl text-[11px] font-medium transition ${
+                isActive ? "text-cyan-700 font-bold" : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <Icon className={`w-4 h-4 ${isActive ? "text-cyan-600" : "text-slate-400"}`} />
-              <span className="truncate max-w-[65px]">{item.label.split(" ")[0]}</span>
+              <Icon className={`w-4 h-4 ${isActive ? "text-cyan-600" : "text-slate-500"}`} />
+              <span className="truncate max-w-[70px]">{item.label.split(" ")[0]}</span>
             </Link>
           );
         })}

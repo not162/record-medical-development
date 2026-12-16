@@ -1,29 +1,34 @@
 {% extends "base.html" %}
 {% block title %}Asisten Kesehatan | Clinic with Agent Healthy{% endblock %}
 {% block body %}
-<div class="h-screen flex flex-col overflow-hidden">
-  <header class="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 flex items-center justify-between shrink-0">
-    <div class="flex items-center gap-3">
-      <a href="/" class="w-8 h-8 rounded-xl brand-grad text-white flex items-center justify-center font-bold text-xs">R</a>
-      <div>
-        <div class="font-bold text-sm leading-tight">Clinic with Agent Healthy</div>
-        <div class="text-[11px] text-slate-500">Asisten Kesehatan Pasien (Rust Native Agent)</div>
+<div class="h-dvh flex flex-col overflow-hidden">
+  <header class="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <button onclick="toggleChatDrawer()" aria-label="Buka menu dan memori pasien" class="lg:hidden min-h-[40px] min-w-[40px] rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <a href="/" class="w-8 h-8 rounded-xl brand-grad text-white flex items-center justify-center font-bold text-xs shrink-0">R</a>
+      <div class="min-w-0">
+        <div class="font-bold text-xs sm:text-sm leading-tight truncate">Clinic with Agent Healthy</div>
+        <div class="text-[11px] text-muted hidden sm:block">Asisten Kesehatan Pasien</div>
       </div>
     </div>
     <nav class="hidden md:flex items-center gap-4 text-xs font-semibold">
-      <a href="/chat" class="text-blue-600">Tanya</a>
-      <a href="/chat/history" class="hover:text-blue-600">Riwayat</a>
-      <a href="/chat/tips" class="hover:text-blue-600">Tips</a>
-      <a href="/profile" class="hover:text-blue-600">Profil</a>
-      <a href="/settings" class="hover:text-blue-600">Pengaturan</a>
+      <a href="/chat" class="text-blue-700 dark:text-cyan-300">Tanya</a>
+      <a href="/chat/history" class="hover:text-blue-700 dark:hover:text-cyan-300">Riwayat</a>
+      <a href="/chat/tips" class="hover:text-blue-700 dark:hover:text-cyan-300">Tips</a>
+      <a href="/profile" class="hover:text-blue-700 dark:hover:text-cyan-300">Profil</a>
+      <a href="/settings" class="hover:text-blue-700 dark:hover:text-cyan-300">Pengaturan</a>
     </nav>
-    <div class="flex items-center gap-2">
-      <button onclick="toggleRsuktTheme()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">Tema</button>
-      <button onclick="newChatSession()" class="btn-primary px-3 py-1.5 text-xs">Sesi Baru</button>
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button onclick="toggleRsuktTheme()" class="px-2.5 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold">
+        <span id="theme-toggle-label">Gelap</span>
+      </button>
+      <button onclick="newChatSession()" class="btn-primary px-3 text-xs">Sesi Baru</button>
       {% if is_authenticated %}
-        <button onclick="logoutUser()" class="px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-semibold">Keluar</button>
+        <button onclick="logoutUser()" class="hidden sm:inline-flex items-center px-2.5 min-h-[38px] rounded-lg border border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 text-xs font-semibold">Keluar</button>
       {% else %}
-        <a href="/login" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">Masuk</a>
+        <a href="/login" class="hidden sm:inline-flex items-center px-3 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold">Masuk</a>
       {% endif %}
     </div>
   </header>
@@ -31,26 +36,42 @@
   {% if is_admin %}
   <div class="flex-1 flex items-center justify-center p-6">
     <div class="card-surface max-w-md w-full p-6 rounded-2xl text-center space-y-4">
-      <h2 class="text-lg font-bold text-red-600">Isolasi Privasi Pasien</h2>
-      <p class="text-xs text-slate-600 dark:text-slate-300">Akun admin ({{ username }}) tidak diizinkan memakai halaman chat pasien. Silakan gunakan Dashboard Admin.</p>
-      <a href="/admin/dashboard" class="inline-block btn-primary px-5 py-2.5 text-xs">Buka Dashboard Admin</a>
+      <h2 class="text-lg font-bold text-red-700 dark:text-red-300">Isolasi Privasi Pasien</h2>
+      <p class="text-xs text-muted">Akun admin ({{ username }}) tidak diizinkan memakai halaman chat pasien. Silakan gunakan Dashboard Admin.</p>
+      <a href="/admin/dashboard" class="inline-flex btn-primary px-5 text-xs">Buka Dashboard Admin</a>
     </div>
   </div>
   {% else %}
-  <div class="flex-1 flex overflow-hidden">
-    <!-- Left Sidebar: Memories & Mode -->
-    <aside class="hidden lg:flex w-72 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex-col p-4 space-y-4 overflow-y-auto shrink-0">
-      <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs space-y-1">
-        <div class="font-bold text-blue-800 dark:text-blue-200">Status Akses</div>
-        <div>{% if is_authenticated %}Pasien Terdaftar: <strong>{{ username }}</strong>{% else %}Mode Tamu (Ephemeral){% endif %}</div>
-        <div class="text-[11px] text-slate-500">PII disamarkan otomatis (UU PDP).</div>
+  <div class="flex-1 flex overflow-hidden relative">
+    <!-- Backdrop Mobile Drawer -->
+    <div id="chat-drawer-backdrop" onclick="toggleChatDrawer()" class="hidden fixed inset-0 z-40 bg-slate-950/60 lg:hidden"></div>
+
+    <!-- Responsive Sidebar: Slide-over on smartphone, docked on desktop -->
+    <aside id="chat-drawer" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] -translate-x-full lg:translate-x-0 lg:static lg:z-auto border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex flex-col p-4 space-y-4 overflow-y-auto shrink-0 transition-transform duration-200">
+      <div class="flex items-center justify-between lg:hidden pb-2 border-b border-slate-200 dark:border-slate-800">
+        <span class="font-bold text-sm">Menu &amp; Memori Pasien</span>
+        <button onclick="toggleChatDrawer()" class="min-h-[36px] min-w-[36px] rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold">Tutup</button>
+      </div>
+
+      <nav class="md:hidden grid grid-cols-2 gap-2 text-xs font-semibold">
+        <a href="/chat" class="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-200 text-center">Tanya</a>
+        <a href="/chat/history" class="p-2.5 rounded-xl card-surface text-center">Riwayat</a>
+        <a href="/chat/tips" class="p-2.5 rounded-xl card-surface text-center">Tips Sehat</a>
+        <a href="/profile" class="p-2.5 rounded-xl card-surface text-center">Profil</a>
+        <a href="/settings" class="p-2.5 rounded-xl card-surface text-center col-span-2">Pengaturan &amp; Privasi</a>
+      </nav>
+
+      <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-xs space-y-1">
+        <div class="font-bold text-blue-900 dark:text-blue-200">Status Akses</div>
+        <div>{% if is_authenticated %}Pasien: <strong>{{ username }}</strong>{% else %}Mode Tamu (Ephemeral){% endif %}</div>
+        <div class="text-[11px] text-muted">PII disamarkan otomatis (UU PDP).</div>
       </div>
 
       {% if is_authenticated %}
-      <div class="space-y-2">
+      <div class="space-y-2 flex-1">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Memori Lintas Sesi</span>
-          <button onclick="loadMemories()" class="text-[11px] text-blue-600 font-semibold">Segarkan</button>
+          <span class="text-xs font-bold uppercase tracking-wider text-muted">Memori Lintas Sesi</span>
+          <button onclick="loadMemories()" class="text-xs text-blue-700 dark:text-cyan-300 font-semibold">Segarkan</button>
         </div>
         <div id="memory-list" class="space-y-2 text-xs"></div>
         <form onsubmit="addMemory(event)" class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
@@ -61,23 +82,24 @@
             <option value="keluhan">Keluhan</option>
           </select>
           <input id="mem-text" type="text" placeholder="Tambah catatan medis..." class="field text-xs py-1.5" required />
-          <button type="submit" class="w-full py-1.5 rounded-lg border border-blue-600 text-blue-600 text-xs font-bold hover:bg-blue-50">Simpan Memori</button>
+          <button type="submit" class="w-full min-h-[40px] rounded-xl border border-blue-700 dark:border-cyan-400 text-blue-700 dark:text-cyan-300 text-xs font-bold hover:bg-blue-50 dark:hover:bg-blue-950/50">Simpan Memori</button>
         </form>
       </div>
+      <button onclick="logoutUser()" class="sm:hidden w-full min-h-[40px] rounded-xl border border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 text-xs font-bold">Keluar Akun</button>
       {% else %}
-      <div class="text-xs text-slate-500 space-y-2">
+      <div class="text-xs text-muted space-y-2">
         <p>Masuk atau daftar untuk menyimpan riwayat konsultasi, memori lintas sesi, dan menggunakan <strong>Thinking Mode</strong>.</p>
-        <a href="/login" class="block text-center btn-primary py-2 text-xs">Masuk Akun Pasien</a>
+        <a href="/login" class="btn-primary w-full text-xs">Masuk Akun Pasien</a>
       </div>
       {% endif %}
     </aside>
 
     <!-- Main Chat Area -->
-    <main class="flex-1 flex flex-col overflow-hidden">
-      <div id="chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 max-w-4xl w-full mx-auto">
-        <div class="card-surface p-5 rounded-2xl text-sm space-y-2">
-          <div class="font-bold text-blue-600">Halo{% if is_authenticated %}, {{ username }}{% endif %}! Saya Asisten Kesehatan AI RSUKT.</div>
-          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+    <main class="flex-1 flex flex-col overflow-hidden min-w-0">
+      <div id="chat-messages" class="flex-1 overflow-y-auto p-3 sm:p-6 space-y-4 max-w-4xl w-full mx-auto">
+        <div class="card-surface p-4 sm:p-5 rounded-2xl text-sm space-y-2">
+          <div class="font-bold text-blue-700 dark:text-cyan-300">Halo{% if is_authenticated %}, {{ username }}{% endif %}! Saya Asisten Kesehatan AI RSUKT.</div>
+          <p class="text-xs sm:text-sm text-muted leading-relaxed">
             Silakan ceritakan keluhan atau tanyakan seputar keamanan obat dan protokol medis. Untuk kondisi darurat (nyeri dada menjalar, sesak berat, stroke), hubungi <strong>119</strong> atau kunjungi IGD segera.
           </p>
         </div>
@@ -87,8 +109,8 @@
         <form onsubmit="sendChat(event)" class="max-w-4xl mx-auto space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2">
-              <label class="font-semibold text-slate-500">Mode:</label>
-              <select id="reasoning-mode" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent px-2.5 py-1 text-xs font-semibold">
+              <label for="reasoning-mode" class="font-semibold text-muted">Mode:</label>
+              <select id="reasoning-mode" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold">
                 {% if is_authenticated %}
                   <option value="thinking">Thinking Mode (Mendalam)</option>
                   <option value="fast">Fast Mode (Ringkas)</option>
@@ -98,11 +120,11 @@
                 {% endif %}
               </select>
             </div>
-            <span id="stream-status" class="text-[11px] text-slate-500"></span>
+            <span id="stream-status" class="text-xs text-muted"></span>
           </div>
-          <div class="flex gap-2">
-            <textarea id="chat-input" rows="2" placeholder="Tuliskan keluhan Anda dengan bahasa sehari-hari..." class="field resize-none flex-1" required></textarea>
-            <button id="send-btn" type="submit" class="btn-primary px-5 text-xs sm:text-sm shrink-0">Kirim</button>
+          <div class="flex gap-2 items-end">
+            <textarea id="chat-input" rows="2" placeholder="Tuliskan keluhan Anda dengan bahasa sehari-hari..." class="field resize-none flex-1 min-h-[48px]" required></textarea>
+            <button id="send-btn" type="submit" class="btn-primary px-4 sm:px-6 min-h-[48px] text-xs sm:text-sm shrink-0">Kirim</button>
           </div>
         </form>
       </div>
@@ -116,6 +138,15 @@
 <script>
 const IS_AUTH = {{ is_authenticated }};
 let currentSessionId = new URLSearchParams(window.location.search).get('session_id') || ('sess-' + Date.now());
+
+function toggleChatDrawer() {
+  const d = document.getElementById('chat-drawer');
+  const b = document.getElementById('chat-drawer-backdrop');
+  if (!d || !b) return;
+  const open = d.classList.contains('-translate-x-full');
+  d.classList.toggle('-translate-x-full', !open);
+  b.classList.toggle('hidden', !open);
+}
 
 function escapeHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -132,12 +163,12 @@ function appendBubble(role, htmlText, msgId, meta) {
   const wrap = document.getElementById('chat-messages');
   const div = document.createElement('div');
   div.className = role === 'user'
-    ? 'ml-auto max-w-2xl rounded-2xl bg-blue-600 text-white p-4 text-sm shadow-sm'
-    : 'mr-auto max-w-3xl card-surface rounded-2xl p-4 text-sm shadow-sm space-y-2';
-  div.innerHTML = `<div class="msg-body leading-relaxed">${htmlText}</div>`;
+    ? 'ml-auto max-w-[88%] sm:max-w-2xl rounded-2xl bg-blue-700 text-white p-3.5 sm:p-4 text-sm shadow-sm'
+    : 'mr-auto max-w-[95%] sm:max-w-3xl card-surface rounded-2xl p-3.5 sm:p-4 text-sm shadow-sm space-y-2';
+  div.innerHTML = `<div class="msg-body leading-relaxed break-words">${htmlText}</div>`;
   if (role === 'assistant') {
     const metaDiv = document.createElement('div');
-    metaDiv.className = 'msg-meta pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500';
+    metaDiv.className = 'msg-meta pt-2 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs text-muted';
     div.appendChild(metaDiv);
     if (meta) renderMeta(metaDiv, msgId, meta);
   }
@@ -147,13 +178,13 @@ function appendBubble(role, htmlText, msgId, meta) {
 }
 
 function renderMeta(el, msgId, meta) {
-  const cites = (meta.citations || []).map(c => `<span class="px-2 py-0.5 rounded bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 font-semibold">${escapeHtml(c.doc_id || c.chunk_id)}</span>`).join(' ');
+  const cites = (meta.citations || []).map(c => `<span class="px-2 py-0.5 rounded bg-cyan-100 dark:bg-cyan-950 text-cyan-900 dark:text-cyan-200 font-semibold">${escapeHtml(c.doc_id || c.chunk_id)}</span>`).join(' ');
   const fbBtns = IS_AUTH && msgId ? `
     <span class="flex items-center gap-1.5">
-      <button onclick="sendFeedback('${msgId}','LIKE')" class="px-2 py-0.5 rounded border border-emerald-300 text-emerald-700 hover:bg-emerald-50">Membantu</button>
-      <button onclick="sendFeedback('${msgId}','DISLIKE')" class="px-2 py-0.5 rounded border border-red-300 text-red-700 hover:bg-red-50">Kurang tepat</button>
+      <button onclick="sendFeedback('${msgId}','LIKE')" class="px-2.5 py-1 rounded-lg border border-emerald-400 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50">Membantu</button>
+      <button onclick="sendFeedback('${msgId}','DISLIKE')" class="px-2.5 py-1 rounded-lg border border-red-400 text-red-800 dark:text-red-200 hover:bg-red-50 dark:hover:bg-red-950/50">Kurang tepat</button>
     </span>` : '';
-  el.innerHTML = `<div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-blue-600">${escapeHtml(meta.triage_department || 'Umum')}</span> ${cites}</div>${fbBtns}`;
+  el.innerHTML = `<div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-blue-700 dark:text-cyan-300">${escapeHtml(meta.triage_department || 'Umum')}</span> ${cites}</div>${fbBtns}`;
 }
 
 async function sendChat(e) {
@@ -164,7 +195,7 @@ async function sendChat(e) {
   input.value = '';
 
   appendBubble('user', escapeHtml(content));
-  const asstEl = appendBubble('assistant', '<span class="text-slate-400">Menelusuri pedoman medis...</span>');
+  const asstEl = appendBubble('assistant', '<span class="text-muted">Menganalisis keluhan dari dataset terlatih &amp; API AI...</span>');
   const bodyEl = asstEl.querySelector('.msg-body');
   const metaEl = asstEl.querySelector('.msg-meta');
   const statusEl = document.getElementById('stream-status');
@@ -179,7 +210,7 @@ async function sendChat(e) {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      bodyEl.innerHTML = `<span class="text-red-600">${escapeHtml(err.detail || 'Terjadi kesalahan.')}</span>`;
+      bodyEl.innerHTML = `<span class="text-red-700 dark:text-red-300">${escapeHtml(err.detail || 'Terjadi kesalahan.')}</span>`;
       statusEl.textContent = '';
       return;
     }
@@ -211,7 +242,7 @@ async function sendChat(e) {
     }
     if (IS_AUTH) loadMemories();
   } catch (err) {
-    bodyEl.innerHTML = `<span class="text-red-600">Gagal terhubung ke server Rust.</span>`;
+    bodyEl.innerHTML = `<span class="text-red-700 dark:text-red-300">Gagal terhubung ke server Rust.</span>`;
   } finally {
     statusEl.textContent = '';
   }
@@ -238,7 +269,7 @@ async function newChatSession() {
   } else {
     currentSessionId = 'guest-' + Date.now();
   }
-  document.getElementById('chat-messages').innerHTML = '<div class="card-surface p-4 rounded-2xl text-xs text-slate-500">Sesi baru dimulai. Silakan tulis keluhan Anda.</div>';
+  document.getElementById('chat-messages').innerHTML = '<div class="card-surface p-4 rounded-2xl text-xs text-muted">Sesi baru dimulai. Silakan tulis keluhan Anda.</div>';
 }
 
 async function loadMemories() {
@@ -249,14 +280,14 @@ async function loadMemories() {
   if (!res.ok) return;
   const data = await res.json();
   el.innerHTML = (data.items || []).map(m => `
-    <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+    <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1">
       <div class="flex items-center justify-between">
-        <span class="font-bold text-[10px] uppercase text-cyan-600">${escapeHtml(m.category)}</span>
-        <button onclick="delMemory('${m.id}')" class="text-red-500 text-[10px]">Hapus</button>
+        <span class="font-bold text-[11px] uppercase text-blue-700 dark:text-cyan-300">${escapeHtml(m.category)}</span>
+        <button onclick="delMemory('${m.id}')" class="text-red-700 dark:text-red-300 text-xs font-semibold">Hapus</button>
       </div>
-      <div class="text-[11px]">${escapeHtml(m.content)}</div>
+      <div class="text-xs">${escapeHtml(m.content)}</div>
     </div>
-  `).join('') || '<div class="text-slate-400">Belum ada memori klinis tersimpan.</div>';
+  `).join('') || '<div class="text-muted">Belum ada memori klinis tersimpan.</div>';
 }
 
 async function addMemory(e) {

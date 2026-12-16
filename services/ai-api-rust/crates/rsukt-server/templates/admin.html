@@ -2,64 +2,82 @@
 {% block title %}Admin AI RSUKT | {{ section_title }}{% endblock %}
 {% block body %}
 {% if !is_admin %}
-<div class="min-h-screen flex items-center justify-center p-6">
-  <div class="card-surface max-w-md w-full p-8 rounded-2xl text-center space-y-4 border-red-300">
-    <h1 class="text-lg font-extrabold text-red-600">Halaman ini hanya untuk admin</h1>
-    <p class="text-xs text-slate-500">Akun Anda ({{ username }}) tidak memiliki hak akses ke ruang kerja admin RSUKT.</p>
-    <div class="flex justify-center gap-2">
-      <a href="/chat" class="btn-primary px-4 py-2 text-xs">Kembali ke Asisten</a>
-      <a href="/login" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Masuk Admin</a>
+<div class="min-h-dvh flex items-center justify-center p-6">
+  <div class="card-surface max-w-md w-full p-8 rounded-2xl text-center space-y-4 border-red-400">
+    <h1 class="text-lg font-extrabold text-red-700 dark:text-red-300">Halaman ini hanya untuk admin</h1>
+    <p class="text-xs text-muted">Akun Anda ({{ username }}) tidak memiliki hak akses ke ruang kerja admin RSUKT.</p>
+    <div class="flex flex-col sm:flex-row justify-center gap-2">
+      <a href="/chat" class="btn-primary px-4 text-xs">Kembali ke Asisten</a>
+      <a href="/login" class="px-4 min-h-[40px] inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Masuk Admin</a>
     </div>
   </div>
 </div>
 {% else %}
-<div class="flex h-screen overflow-hidden">
-  <aside class="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex flex-col justify-between p-4 overflow-y-auto shrink-0">
+<div class="h-dvh flex flex-col lg:flex-row overflow-hidden relative">
+  <!-- Mobile Admin Topbar -->
+  <header class="lg:hidden h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-2.5">
+      <button onclick="toggleAdminDrawer()" aria-label="Buka Menu Admin" class="min-h-[40px] min-w-[40px] rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <span class="font-bold text-sm">RSUKT Admin AI</span>
+    </div>
+    <button onclick="toggleRsuktTheme()" class="px-3 min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold">
+      <span id="theme-toggle-label">Gelap</span>
+    </button>
+  </header>
+
+  <div id="admin-drawer-backdrop" onclick="toggleAdminDrawer()" class="hidden fixed inset-0 z-40 bg-slate-950/60 lg:hidden"></div>
+
+  <aside id="admin-drawer" class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full lg:translate-x-0 lg:static lg:z-auto border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex flex-col justify-between p-4 overflow-y-auto shrink-0 transition-transform duration-200">
     <div class="space-y-4">
-      <div class="flex items-center gap-2.5 pb-3 border-b border-slate-200 dark:border-slate-800">
-        <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-xs">A</div>
-        <div>
-          <div class="font-bold text-xs">RSUKT Admin AI</div>
-          <div class="text-[10px] text-emerald-600 font-bold uppercase">{{ role_label }}</div>
+      <div class="flex items-center justify-between gap-2.5 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold text-xs">A</div>
+          <div>
+            <div class="font-bold text-xs">RSUKT Admin AI</div>
+            <div class="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold uppercase">{{ role_label }}</div>
+          </div>
         </div>
+        <button onclick="toggleAdminDrawer()" class="lg:hidden text-xs font-bold px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Tutup</button>
       </div>
 
       <div class="space-y-1 text-xs">
-        <div class="text-[10px] font-bold uppercase text-slate-400 px-2 pb-1">Menu Admin</div>
-        <a href="/admin/dashboard" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Ringkasan</a>
-        <a href="/admin/feedback" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Masukan Pengguna</a>
-        <a href="/admin/audit-logs" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Catatan Aktivitas</a>
-        <a href="/admin/settings" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Pengaturan</a>
+        <div class="text-[11px] font-bold uppercase text-muted px-2 pb-1">Menu Admin</div>
+        <a href="/admin/dashboard" class="block px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">Ringkasan</a>
+        <a href="/admin/feedback" class="block px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">Masukan Pengguna</a>
+        <a href="/admin/audit-logs" class="block px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">Catatan Aktivitas</a>
+        <a href="/admin/settings" class="block px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">Pengaturan</a>
       </div>
 
       {% if is_researcher %}
       <div class="space-y-1 text-xs">
-        <div class="text-[10px] font-bold uppercase text-slate-400 px-2 pb-1">Menu Riset (Superadmin)</div>
-        <a href="/admin/training" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Latih Model Teks &amp; API AI</a>
-        <a href="/admin/models" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Daftar Model Terlatih</a>
-        <a href="/admin/users" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Kelola Pengguna</a>
-        <a href="/admin/datasets" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Kelola Data Latih</a>
-        <a href="/admin/knowledge-base" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Basis Pengetahuan</a>
-        <a href="/admin/graph" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Peta Hubungan Penyakit</a>
-        <a href="/admin/insights" class="block px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Insight &amp; RLHF</a>
+        <div class="text-[11px] font-bold uppercase text-muted px-2 pb-1">Menu Riset (Superadmin)</div>
+        <a href="/admin/training" class="block px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">Latih Model Teks &amp; API AI</a>
+        <a href="/admin/models" class="block px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">Daftar Model Terlatih</a>
+        <a href="/admin/users" class="block px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">Kelola Pengguna</a>
+        <a href="/admin/datasets" class="block px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">Kelola Data Latih</a>
+        <a href="/admin/knowledge-base" class="block px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">Basis Pengetahuan</a>
+        <a href="/admin/graph" class="block px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">Peta Hubungan Penyakit</a>
+        <a href="/admin/insights" class="block px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">Insight &amp; RLHF</a>
       </div>
       {% endif %}
     </div>
 
     <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
-      <button onclick="toggleRsuktTheme()" class="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700">Tema</button>
-      <button onclick="adminLogout()" class="text-red-600 font-semibold">Keluar</button>
+      <button onclick="toggleRsuktTheme()" class="hidden lg:inline-flex px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold">Tema</button>
+      <button onclick="adminLogout()" class="text-red-700 dark:text-red-300 font-bold">Keluar</button>
     </div>
   </aside>
 
-  <main class="flex-1 overflow-y-auto p-6 space-y-6">
-    <h1 class="text-xl font-extrabold">{{ section_title }}</h1>
+  <main class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 min-w-0">
+    <h1 class="text-lg sm:text-xl font-extrabold">{{ section_title }}</h1>
     {% if restricted %}
-      <div class="card-surface p-6 rounded-2xl border-amber-300 text-xs text-amber-800 dark:text-amber-200">
+      <div class="card-surface p-6 rounded-2xl border-amber-400 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
         Halaman ini khusus peran <strong>Admin Riset (RESEARCHER)</strong>. Akun Anda ({{ username }}) memiliki peran Admin Operasional.
       </div>
     {% else %}
-      <div id="admin-content" class="space-y-4 text-xs">Memuat data server Rust...</div>
+      <div id="admin-content" class="space-y-4 text-xs sm:text-sm">Memuat data server Rust...</div>
     {% endif %}
   </main>
 </div>
@@ -69,6 +87,14 @@
 {% block scripts %}
 <script>
 const SECTION = "{{ section }}";
+function toggleAdminDrawer() {
+  const d = document.getElementById('admin-drawer');
+  const b = document.getElementById('admin-drawer-backdrop');
+  if (!d || !b) return;
+  const open = d.classList.contains('-translate-x-full');
+  d.classList.toggle('-translate-x-full', !open);
+  b.classList.toggle('hidden', !open);
+}
 async function adminLogout() {
   await fetch('/api/v1/auth/logout', { method: 'POST' });
   window.location.href = '/login';
@@ -81,81 +107,68 @@ async function loadAdmin() {
     const r = await fetch('/api/v1/admin/dashboard'); const d = await r.json();
     const m = d.metrics || {}; const fb = m.feedback_metrics || {};
     el.innerHTML = `
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="card-surface p-4 rounded-2xl"><div class="text-slate-500">Pengguna Terdaftar</div><div class="text-2xl font-extrabold mt-1">${m.total_registered_users}</div></div>
-        <div class="card-surface p-4 rounded-2xl"><div class="text-slate-500">Sesi Konsultasi</div><div class="text-2xl font-extrabold mt-1">${m.total_chat_sessions}</div></div>
-        <div class="card-surface p-4 rounded-2xl"><div class="text-slate-500">Chunk RAG Disetujui</div><div class="text-2xl font-extrabold mt-1">${m.approved_knowledge_records}</div></div>
-        <div class="card-surface p-4 rounded-2xl"><div class="text-slate-500">Rasio Kepuasan RLHF</div><div class="text-2xl font-extrabold mt-1">${Math.round((fb.satisfaction_ratio||0)*100)}%</div></div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="card-surface p-4 rounded-2xl"><div class="text-muted text-xs">Pengguna Terdaftar</div><div class="text-2xl font-extrabold mt-1">${m.total_registered_users}</div></div>
+        <div class="card-surface p-4 rounded-2xl"><div class="text-muted text-xs">Sesi Konsultasi</div><div class="text-2xl font-extrabold mt-1">${m.total_chat_sessions}</div></div>
+        <div class="card-surface p-4 rounded-2xl"><div class="text-muted text-xs">Chunk RAG Disetujui</div><div class="text-2xl font-extrabold mt-1">${m.approved_knowledge_records}</div></div>
+        <div class="card-surface p-4 rounded-2xl"><div class="text-muted text-xs">Rasio Kepuasan RLHF</div><div class="text-2xl font-extrabold mt-1">${Math.round((fb.satisfaction_ratio||0)*100)}%</div></div>
       </div>
-      <div class="card-surface p-5 rounded-2xl">Runtime aktif: <strong>${d.runtime}</strong> &bull; Admin: <strong>${d.admin_user}</strong></div>
+      <div class="card-surface p-5 rounded-2xl text-xs sm:text-sm">Runtime aktif: <strong>${d.runtime}</strong> &bull; Admin: <strong>${d.admin_user}</strong></div>
     `;
   } else if (SECTION === 'audit-logs') {
     const r = await fetch('/api/v1/admin/audit-logs?limit=50'); const items = await r.json();
-    el.innerHTML = items.map(a => `<div class="card-surface p-3 rounded-xl flex justify-between"><div><strong>${a.action}</strong> (${a.resource_type}) &mdash; ${a.details || '-'}</div><span class="text-slate-400">${a.status}</span></div>`).join('') || 'Kosong.';
+    el.innerHTML = items.map(a => `<div class="card-surface p-3 rounded-xl flex flex-col sm:flex-row sm:justify-between gap-1 text-xs"><div><strong>${a.action}</strong> (${a.resource_type}) &mdash; ${a.details || '-'}</div><span class="text-muted font-semibold">${a.status}</span></div>`).join('') || 'Kosong.';
   } else if (SECTION === 'feedback') {
     const r = await fetch('/api/v1/admin/feedback'); const items = await r.json();
-    el.innerHTML = items.map(f => `<div class="card-surface p-3 rounded-xl flex justify-between"><div><strong>${f.feedback_type}</strong> &mdash; ${f.notes || '-'}</div><span>Score: ${f.adjusted_score}</span></div>`).join('') || 'Belum ada masukan.';
+    el.innerHTML = items.map(f => `<div class="card-surface p-3 rounded-xl flex justify-between gap-2 text-xs"><div><strong>${f.feedback_type}</strong> &mdash; ${f.notes || '-'}</div><span>Score: ${f.adjusted_score}</span></div>`).join('') || 'Belum ada masukan.';
   } else if (SECTION === 'users') {
     const r = await fetch('/api/v1/admin/users'); const items = await r.json();
     el.innerHTML = items.map(u => `
-      <div class="card-surface p-4 rounded-xl flex items-center justify-between">
-        <div><strong>${u.username}</strong> (${u.email}) &mdash; <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold">${u.role}</span></div>
+      <div class="card-surface p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div><strong>${u.username}</strong> (${u.email}) &mdash; <span class="px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 font-bold">${u.role}</span></div>
         <div class="flex gap-2">
-          <button onclick="setRole('${u.id}','ADMIN')" class="px-2.5 py-1 rounded border">Jadikan ADMIN</button>
-          <button onclick="setRole('${u.id}','USER')" class="px-2.5 py-1 rounded border">Jadikan USER</button>
+          <button onclick="setRole('${u.id}','ADMIN')" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold">Jadikan ADMIN</button>
+          <button onclick="setRole('${u.id}','USER')" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold">Jadikan USER</button>
         </div>
       </div>`).join('');
   } else if (SECTION === 'datasets' || SECTION === 'knowledge-base') {
     const r = await fetch('/api/v1/admin/datasets'); const d = await r.json();
     el.innerHTML = `
-      <div class="card-surface p-4 rounded-2xl">Chunk KB Terbundel (Approved): <strong>${d.bundled_approved_count}</strong></div>
-      <form onsubmit="addDataset(event)" class="card-surface p-4 rounded-2xl space-y-2">
-        <div class="font-bold">Tambah Pengetahuan Klinis Baru</div>
-        <div class="grid grid-cols-2 gap-2"><input id="ds-id" placeholder="ID Dokumen (mis. KB-NEW-01)" required class="field text-xs" /><input id="ds-dept" placeholder="Poli (Kardiologi/Umum)" required class="field text-xs" /></div>
+      <div class="card-surface p-4 rounded-2xl text-xs sm:text-sm">Chunk KB Terbundel (Approved): <strong>${d.bundled_approved_count}</strong></div>
+      <form onsubmit="addDataset(event)" class="card-surface p-4 rounded-2xl space-y-3 text-xs">
+        <div class="font-bold text-sm">Tambah Pengetahuan Klinis Baru</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><input id="ds-id" placeholder="ID Dokumen (mis. KB-NEW-01)" required class="field text-xs" /><input id="ds-dept" placeholder="Poli (Kardiologi/Umum)" required class="field text-xs" /></div>
         <textarea id="ds-txt" rows="3" placeholder="Teks protokol medis..." required class="field text-xs"></textarea>
-        <button type="submit" class="btn-primary px-4 py-2 text-xs">Simpan Draft</button>
+        <button type="submit" class="btn-primary px-4 text-xs">Simpan Draft</button>
       </form>
-      <div class="space-y-2">${(d.custom_records||[]).map(c => `<div class="card-surface p-3 rounded-xl flex justify-between items-center"><div><strong>${c.dataset_id}</strong> (${c.annotation_label}) &mdash; ${c.approval_status}</div>${c.approval_status!=='APPROVED'?`<button onclick="approveDs('${c.id}')" class="btn-primary px-3 py-1 text-xs">Approve &amp; Index</button>`:''}</div>`).join('')}</div>
+      <div class="space-y-2">${(d.custom_records||[]).map(c => `<div class="card-surface p-3 rounded-xl flex flex-wrap justify-between items-center gap-2 text-xs"><div><strong>${c.dataset_id}</strong> (${c.annotation_label}) &mdash; ${c.approval_status}</div>${c.approval_status!=='APPROVED'?`<button onclick="approveDs('${c.id}')" class="btn-primary px-3 text-xs">Approve &amp; Index</button>`:''}</div>`).join('')}</div>
     `;
   } else if (SECTION === 'graph') {
     const r = await fetch('/api/v1/admin/graph/all'); const d = await r.json();
     el.innerHTML = `
-      <div class="card-surface p-4 rounded-2xl">Total Simpul: <strong>${(d.nodes||[]).length}</strong> &bull; Total Relasi: <strong>${(d.edges||[]).length}</strong></div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${(d.edges||[]).slice(0,24).map(e => `<div class="card-surface p-3 rounded-xl"><strong>${e.source}</strong> &rarr; <span class="text-cyan-600 font-bold">${e.relation}</span> &rarr; <strong>${e.target}</strong><div class="text-slate-500 mt-1">${e.reason}</div></div>`).join('')}</div>
+      <div class="card-surface p-4 rounded-2xl text-xs sm:text-sm">Total Simpul: <strong>${(d.nodes||[]).length}</strong> &bull; Total Relasi: <strong>${(d.edges||[]).length}</strong></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${(d.edges||[]).slice(0,24).map(e => `<div class="card-surface p-3 rounded-xl text-xs"><strong>${e.source}</strong> &rarr; <span class="text-blue-700 dark:text-cyan-300 font-bold">${e.relation}</span> &rarr; <strong>${e.target}</strong><div class="text-muted mt-1">${e.reason}</div></div>`).join('')}</div>
     `;
   } else if (SECTION === 'training' || SECTION === 'models') {
     const r = await fetch('/api/v1/admin/models/brain'); const d = await r.json();
     const mt = d.metrics || {};
     el.innerHTML = `
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="card-surface p-4 rounded-2xl"><div class="text-slate-500">Total Kalimat Latih</div><div class="text-2xl font-extrabold mt-1">${mt.total_examples || 0}</div></div>
-        <div class="card-surface p-4 rounded-2xl"><div class="text-slate-500">Akurasi Poli (Eval)</div><div class="text-2xl font-extrabold mt-1">${Math.round((mt.dept_eval_accuracy||0)*100)}%</div></div>
-        <div class="card-surface p-4 rounded-2xl"><div class="text-slate-500">Akurasi Risiko (Eval)</div><div class="text-2xl font-extrabold mt-1">${Math.round((mt.risk_eval_accuracy||0)*100)}%</div></div>
-        <div class="card-surface p-4 rounded-2xl"><div class="text-slate-500">Search Engine</div><div class="text-2xl font-extrabold mt-1 text-emerald-600">${mt.search_engine_used ? 'Ya' : 'Tidak (Murni Teks & API AI)'}</div></div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="card-surface p-4 rounded-2xl"><div class="text-muted text-xs">Total Kalimat Latih</div><div class="text-2xl font-extrabold mt-1">${mt.total_examples || 0}</div></div>
+        <div class="card-surface p-4 rounded-2xl"><div class="text-muted text-xs">Akurasi Poli (Eval)</div><div class="text-2xl font-extrabold mt-1">${Math.round((mt.dept_eval_accuracy||0)*100)}%</div></div>
+        <div class="card-surface p-4 rounded-2xl"><div class="text-muted text-xs">Akurasi Risiko (Eval)</div><div class="text-2xl font-extrabold mt-1">${Math.round((mt.risk_eval_accuracy||0)*100)}%</div></div>
+        <div class="card-surface p-4 rounded-2xl"><div class="text-muted text-xs">Search Engine</div><div class="text-lg sm:text-xl font-extrabold mt-1 text-emerald-700 dark:text-emerald-300">${mt.search_engine_used ? 'Ya' : 'Tidak (Teks & API AI)'}</div></div>
       </div>
-      <form onsubmit="trainFromText(event)" class="card-surface p-5 rounded-2xl space-y-3">
+      <form onsubmit="trainFromText(event)" class="card-surface p-5 rounded-2xl space-y-3 text-xs">
         <div class="font-bold text-sm">Latih Model dari Kalimat Teks &amp; API AI (${d.version})</div>
         <textarea id="train-extra" rows="3" placeholder="Opsional: masukkan kalimat keluhan klinis baru per baris untuk dipelajari..." class="field text-xs"></textarea>
         <label class="flex items-center gap-2"><input id="train-distill" type="checkbox" checked class="accent-blue-600" /> Gunakan Distilasi API AI (jika GROQ_API_KEY aktif; Status API: ${d.llm_api_configured ? 'Aktif' : 'Offline Fallback'})</label>
-        <button type="submit" class="btn-primary px-5 py-2 text-xs">Latih Ulang Model Sekarang</button>
+        <button type="submit" class="btn-primary px-5 text-xs">Latih Ulang Model Sekarang</button>
       </form>
     `;
   } else {
-    el.innerHTML = '<div class="card-surface p-5 rounded-2xl">Panel operasional dan riset aktif pada runtime Rust Axum + Redb.</div>';
+    el.innerHTML = '<div class="card-surface p-5 rounded-2xl text-xs sm:text-sm">Panel operasional dan riset aktif pada runtime Rust Axum + Redb.</div>';
   }
-}
-
-async function trainFromText(e) {
-  e.preventDefault();
-  const lines = document.getElementById('train-extra').value.split('\n').map(s => s.trim()).filter(Boolean);
-  const distill = document.getElementById('train-distill').checked;
-  const r = await fetch('/api/v1/admin/models/train-text', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ extra_texts: lines, distill_via_api: distill, max_api_calls: 4 })
-  });
-  const d = await r.json();
-  alert(d.message || 'Training selesai!');
-  loadAdmin();
 }
 
 async function setRole(id, role) {
@@ -169,6 +182,18 @@ async function addDataset(e) {
 }
 async function approveDs(id) {
   await fetch('/api/v1/admin/datasets/' + id + '/approve', { method: 'POST' });
+  loadAdmin();
+}
+async function trainFromText(e) {
+  e.preventDefault();
+  const lines = document.getElementById('train-extra').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const distill = document.getElementById('train-distill').checked;
+  const r = await fetch('/api/v1/admin/models/train-text', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ extra_texts: lines, distill_via_api: distill, max_api_calls: 4 })
+  });
+  const d = await r.json();
+  alert(d.message || 'Training selesai!');
   loadAdmin();
 }
 loadAdmin();
